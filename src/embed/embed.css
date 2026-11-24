@@ -609,3 +609,11 @@ body {
   font-size: 18px;
   font-weight: 800;
 }
+
+.embed-confirm-footnote {
+  margin: 16px 0 0;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--seed-color-fg-neutral-muted, rgba(0, 0, 0, 0.55));
+}

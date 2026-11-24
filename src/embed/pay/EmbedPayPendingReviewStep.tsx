@@ -12,6 +12,7 @@ import {
   fetchPaymentIntentStatus,
   type EmbedPaymentIntent,
 } from './embedPay.api'
+import { pendingReviewSubtitle } from './embedPayCopy'
 
 /** pendingReview 중 백그라운드 재조회 간격 */
 const SOFT_POLL_INTERVAL_MS = 10_000
@@ -109,8 +110,7 @@ export function EmbedPayPendingReviewStep({
         <div className="embed-hero embed-processing__copy">
           <h1 className="embed-hero__title">아직 확인하고 있어요</h1>
           <p className="embed-hero__subtitle">
-            잔액은 잠긴 상태예요. 창을 닫아도 처리는 이어지고, 결과는{' '}
-            {intent.partnerName}·BRIT에서 확인할 수 있어요.
+            {pendingReviewSubtitle(intent)}
           </p>
         </div>
       </div>

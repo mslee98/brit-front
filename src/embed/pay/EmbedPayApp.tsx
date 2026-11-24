@@ -1,8 +1,8 @@
 /**
- * BRIT 충전 승인 팝업 — 업체가 Intent payUrl로 연다.
+ * BRIT 충전/환전 승인 팝업 — 업체가 Intent payUrl로 연다.
  *
- * 로그인 → (금액 미확정 시) 금액 입력 → 확인 → lock → 거래 PIN → B4 잠금.
- * lock은 「충전 승인하기」 직전으로 미뤄, 확인 화면에서 금액으로 돌아갈 수 있게 한다.
+ * CHARGE: 로그인 → (금액 미확정 시) 금액 입력 → 확인 → lock → PIN → hold.
+ * REDEEM: 로그인 → 고정 금액 확인 → PIN → beginRedeemHold (lock 없음 · B5-4).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton } from 'seed-design/ui/action-button'
@@ -33,6 +33,15 @@ import {
   lockPaymentIntentAmount,
   type EmbedPaymentIntent,
 } from './embedPay.api'
+import {
+  completedMessage,
+  completedTitle,
+  failedFallback,
+  isRedeemIntent,
+  loadingLabel,
+  pendingReviewSubtitle,
+  pinSubtitleRedeem,
+} from './embedPayCopy'
 import { formatAmount, isAmountWithinBalance } from './embedPayFormat'
 import { forgetIntentId, postPayResult } from './payResultMessage'
 
@@ -161,9 +170,15 @@ function ProcessingPoll({
           alt=""
         />
         <div className="embed-hero embed-processing__copy">
-          <h1 className="embed-hero__title">포인트 지급 확인 중</h1>
+          <h1 className="embed-hero__title">
+            {isRedeemIntent(intent)
+              ? '환전 확인 중'
+              : '포인트 지급 확인 중'}
+          </h1>
           <p className="embed-hero__subtitle">
-            잔액을 잠갔어요. 확정이 끝나면 안내해 드릴게요.
+            {isRedeemIntent(intent)
+              ? '업체 포인트 차감과 Brit 지급을 확인하고 있어요. 창을 닫아도 처리는 이어져요.'
+              : '잔액을 잠갔어요. 확정이 끝나면 안내해 드릴게요.'}
           </p>
         </div>
       </div>
@@ -250,12 +265,16 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
     setView({ kind: 'confirm', intent, draftAmount: amount })
   }
 
-  /** 확인 → lock → PIN */
+  /** 확인 → (CHARGE만 lock) → PIN. REDEEM은 서버 고정 금액이라 lock 생략. */
   const approveConfirm = async (
     intent: EmbedPaymentIntent,
     draftAmount: string | null,
   ) => {
     if (submitting) return
+    if (isRedeemIntent(intent)) {
+      startPin(intent)
+      return
+    }
     const amountToLock =
       draftAmount ?? intent.totalDebitMs ?? intent.chargeAmountMs
     if (!amountToLock) {
@@ -353,15 +372,15 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
         finish(
           result.returnOrigin,
           { status: 'COMPLETED', intentId: result.intentId },
-          '충전했어요',
-          `${intent.partnerName} 포인트로 전환했어요.`,
+          completedTitle(intent),
+          completedMessage(intent),
         )
         return
       }
       if (result.status === 'FAILED') {
         setView({
           kind: 'error',
-          message: result.failureMessage ?? '충전에 실패했어요.',
+          message: result.failureMessage ?? failedFallback(intent),
         })
         if (result.returnOrigin) {
           postPayResult(result.returnOrigin, {
@@ -381,7 +400,7 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
       }
       setView({
         kind: 'error',
-        message: result.failureMessage ?? '충전을 완료하지 못했어요.',
+        message: result.failureMessage ?? failedFallback(intent),
       })
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null
@@ -395,12 +414,51 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
           locked: code === 'PIN_LOCKED',
         })
       } else {
-        setView({ kind: 'error', message: errorMessage(error) })
+        // hold가 이미 커밋됐을 수 있음 — 실패 단정 전 status 재조회
+        try {
+          const status = await fetchPaymentIntentStatus(intent.intentId)
+          if (status.status === 'PAYMENT_PROCESSING') {
+            setView({
+              kind: 'processing',
+              intent: { ...intent, status: 'PAYMENT_PROCESSING' },
+            })
+            return
+          }
+          if (status.status === 'COMPLETED') {
+            finish(
+              status.returnOrigin,
+              { status: 'COMPLETED', intentId: status.intentId },
+              completedTitle(intent),
+              completedMessage(intent),
+            )
+            return
+          }
+          if (status.status === 'FAILED') {
+            setView({
+              kind: 'error',
+              message: status.failureMessage ?? failedFallback(intent),
+            })
+            if (status.returnOrigin) {
+              postPayResult(status.returnOrigin, {
+                status: 'ERROR',
+                intentId: status.intentId,
+                errorCode: status.failureCode ?? 'PARTNER_PAYMENT_FAILED',
+              })
+            }
+            return
+          }
+        } catch {
+          // 재조회도 실패 — 아래 확인 불가로 안내
+        }
+        setView({
+          kind: 'error',
+          message:
+            '결과를 확인하지 못했어요. 창을 닫아도 처리는 이어질 수 있어요. 업체 화면에서 잠시 후 상태를 확인해 주세요.',
+        })
         if (intent.returnOrigin) {
           postPayResult(intent.returnOrigin, {
-            status: 'ERROR',
+            status: 'PROCESSING',
             intentId: intent.intentId,
-            errorCode: code ?? 'PARTNER_PAYMENT_FAILED',
           })
         }
       }
@@ -502,7 +560,7 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
   if (view.kind === 'loading') {
     return (
       <EmbedShell onClose={() => window.close()}>
-        <p className="embed-loading">충전 요청을 확인하고 있어요…</p>
+        <p className="embed-loading">{loadingLabel(null)}</p>
       </EmbedShell>
     )
   }
@@ -577,7 +635,9 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
           <div className="embed-hero">
             <h1 className="embed-hero__title">거래 PIN 입력</h1>
             <p className="embed-hero__subtitle">
-              {formatAmount(view.intent.totalDebitMs)}을 차감해요.
+              {isRedeemIntent(view.intent)
+                ? pinSubtitleRedeem()
+                : `${formatAmount(view.intent.totalDebitMs)}을 차감해요.`}
             </p>
           </div>
           <div className="embed-pin-wrap__dots">
@@ -615,14 +675,14 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
           finish(
             status.returnOrigin,
             { status: 'COMPLETED', intentId: status.intentId },
-            '충전했어요',
-            `${view.intent.partnerName} 포인트로 전환했어요.`,
+            completedTitle(view.intent),
+            completedMessage(view.intent),
           )
         }
         onFailed={(status) => {
           setView({
             kind: 'error',
-            message: status.failureMessage ?? '충전에 실패했어요.',
+            message: status.failureMessage ?? failedFallback(view.intent),
           })
           if (status.returnOrigin) {
             postPayResult(status.returnOrigin, {
@@ -648,14 +708,14 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
           finish(
             status.returnOrigin,
             { status: 'COMPLETED', intentId: status.intentId },
-            '충전했어요',
-            `${view.intent.partnerName} 포인트로 전환했어요.`,
+            completedTitle(view.intent),
+            completedMessage(view.intent),
           )
         }
         onFailed={(status) => {
           setView({
             kind: 'error',
-            message: status.failureMessage ?? '충전에 실패했어요.',
+            message: status.failureMessage ?? failedFallback(view.intent),
           })
           if (status.returnOrigin) {
             postPayResult(status.returnOrigin, {

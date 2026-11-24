@@ -1,12 +1,14 @@
 # Merchant Domain (Phase 2 — C2B)
 
-> **문서 상태:** Draft v1.4  
+> **문서 상태:** Draft v1.6  
 > **대상:** BRIT 사용자·운영자·제휴 업체 개발자·업체 관리자  
 > **목적:** 외부 업체와 BRIT MS의 연결, 충전, 환전, 수수료, 정산 및 운영 정책을 정의한다.  
 > **설계 기준:** 기존 C2C 거래 도메인과 독립적으로 운영하며, 사용자 Coin/MS 원장은 재사용한다.  
 > **생태계·사업 기준:** [`../architecture/brit-ecosystem-v1.md`](../architecture/brit-ecosystem-v1.md) (순잔액≠P2P MS · 수수료≠원금 · D19–D24)  
 > **v1.3:** 파트너 SDK 최종 DX — `openCharge` / `openRedeem` · Operations API · Integration Kit (§6.5 · D25)  
-> **v1.4:** CHARGE 금액은 파트너 확정이 아니라 Embed에서 잔액 확인 후 lock (§6.4 · §7 · D26)
+> **v1.4:** CHARGE 금액은 파트너 확정이 아니라 Embed에서 잔액 확인 후 lock (§6.4 · §7 · D26)  
+> **v1.5:** CHARGE 자산·동시성 상세(§8.8) · B5-0 REDEEM 한도 예약·`ASSET_LOCKED` 의미 고정(§8.7·§12·§18)  
+> **v1.6:** B4↔B5 최종 검토 — `locked_balance`=여력 예약(≠MS 잠금) · 업체 지갑 공통 한도 공식(§12.7) · 예약 생명주기·원장(§12.6.8)
 
 **관련 문서**
 - 생태계 v1: `docs/architecture/brit-ecosystem-v1.md`
@@ -489,7 +491,7 @@ P9-1…7 기준 S1은 코드·알림함·배너·SSE로 수용. P9-8 푸시는 �
 | UI | Intent + Embed `/embed-pay.html#intent=` 에서 PIN (B3) |
 | Sandbox 동기 `POST /partner/exchanges/charge\|redeem` | 개발·연동 검증용. **PIN 없음 → 운영 공개 경로로 쓰지 않음** |
 
-백로그: **B3** CHARGE Intent+PIN 완료(샘플 포함). **MC-P5** `@brit/sdk` 완료. REDEEM Embed는 B5.
+백로그: **B3** CHARGE Intent+PIN 완료(샘플 포함). **MC-P5** `@brit/sdk` 완료. **B5-4** REDEEM Embed · **B5-5** `openBritRedeem`/`openRedeem`·샘플 환전 완료.
 
 ### 5.3 재방문
 
@@ -606,9 +608,10 @@ iframe의 인증 세션이 항상 유지된다고 가정하지 않는다. Hosted
 2. (최초 연결) 팝업은 코드·대기, **BRIT 클라이언트에서 승인/거절** (§5.2.1)
 3. (CHARGE · 금액 미확정 Intent) **충전 가능 잔액** 확인 후 금액 입력(초안). 확인 화면으로 넘어가도 아직 lock하지 않음 → 뒤로가기로 금액 수정 가능  
    - 라벨: `충전 가능 잔액` (= 현행 판매 불가/nonSellable MS. §12.5)
-4. (충전·환전) 요청 업체·Brit 차감·받을 포인트 확인 (수수료는 사용자 Embed에 표시하지 않음 — 정산 accrual). Intent 승인 기한은 임박 시에만 노출
-5. 「충전 승인하기」 시 `POST /v1/embed/intents/:id/lock`으로 금액 서버 고정 → 거래 PIN (§5.2.2). lock 이후 금액 변경 불가(바꾸려면 취소 후 새 Intent)
+4. (CHARGE) 요청 업체·Brit 차감·받을 포인트 확인. **(REDEEM · B5-4)** 금액 입력 없음 — create 시 고정 금액만 확인(차감 포인트 / 받을 Brit). 「승인 = 업체 차감 요청 · MS는 최종 완료 후」. 수수료는 사용자 Embed에 표시하지 않음. Intent 승인 기한은 임박 시에만 노출
+5. CHARGE 「충전 승인하기」 시 `POST …/lock` → PIN. REDEEM은 lock 없이 PIN → `beginRedeemHold`. lock/금액 변경 불가(바꾸려면 취소 후 새 Intent)
 6. 처리 진행·완료·실패·**확인 중(pendingReview)** 안내 (`PAYMENT_PROCESSING` 중 팝업 닫아도 서버 SoT 유지 · 최종은 status/Webhook). 폴링 한도 초과는 실패가 아니다 (§8.4 Embed 결과 UX).
+7. **신규 REDEEM 게이트:** Production Client는 Intent create·authorize 전 차단(Sandbox만 시작). 이미 `PAYMENT_PROCESSING`인 건 STATUS/settle 복구 유지.
 
 업체가 사용자 BRIT 잔액을 직접 조회하는 API는 MVP에서 제공하지 않는다. 잔액·금액 입력은 **BRIT Hosted UI** 책임이다.
 
@@ -895,13 +898,16 @@ Intent는 실제 자산 이전 결과와 구분한다.
 - `partnerId` / `partnerClientId` (인증 Client에서 결정)
 - `externalOrderId`
 - `partnerUserKey`
-- `chargeAmountMs` / `feeAmountMs` / `totalDebitMs` — **create 시 `amount` 생략이면 null** (Embed lock 후 스냅샷)
+- `exchangeType` — `CHARGE` \| `REDEEM` (**B5-1** · NOT NULL · 기존 행 CHARGE 백필 · 생성 후 변경 불가)
+- `chargeAmountMs` / `feeAmountMs` / `totalDebitMs` — CHARGE: create 시 `amount` 생략이면 null(Embed lock 후 스냅샷). **REDEEM: create 시 amount 필수**
 - `amountLockedAt` — create에 amount가 있거나 Embed lock 성공 시 설정
 - `returnOrigin`
 - `status` · `expiresAt` · `createdAt`
 - `assetCode?` · `metadata?`
+- (B5) 수수료 정책 스냅샷 필드 — create 시 고정 (§13.2)
 
-업체 회원 식별자(`partnerUserKey`)는 업체 서버에서 인증한 값으로 고정한다.
+업체 회원 식별자(`partnerUserKey`)는 업체 서버에서 인증한 값으로 고정한다.  
+`exchangeType`에 따라 Scope `EXCHANGE_CHARGE` / `EXCHANGE_REDEEM`을 서비스에서 검증한다(본문 동적 Scope).
 
 ### 7.4 Intent 생성 API (B3 · SoT = §17)
 
@@ -1141,8 +1147,26 @@ PartnerExchangeOrchestrator (공통 흐름)
 
 | Adapter | hold | partnerOp | settle (SUCCEEDED) | release (FAILED 확정) |
 |---|---|---|---|---|
-| **ChargeAdapter** (B4 구현) | 사용자 MS lock (`nonSellable`) | `CREDIT` | lock 소비 · 업체 coin+ · fee · Intent `COMPLETED` | MS unlock · Intent `FAILED` |
-| **RedeemAdapter** (B5) | 업체 포인트 확보 전제(한도·예약) · Intent 승인 | `DEBIT` | 사용자 MS credit(`PARTNER_REDEEM`) · 업체 coin− · fee · Intent `COMPLETED` | 업체 예약/차감 롤백 정책 · Intent `FAILED` · **Brit MS는 미지급 유지** |
+| **ChargeAdapter** (B4 구현) | 사용자 MS lock (`nonSellable`) → Exchange `ASSET_LOCKED` | `CREDIT` | lock 소비 · 업체 coin+ · fee · Intent `COMPLETED` | MS unlock · Intent `FAILED` |
+| **RedeemAdapter** (B5 · 확정) | 업체 `partner_coin_wallets` **여력 원자 예약**(`locked_balance`↑) → Exchange `ASSET_LOCKED`. **사용자 MS는 잠그지 않음·미지급** | `DEBIT` | 예약 소진(`available`− · `locked`−) · 사용자 MS credit(`PARTNER_REDEEM`) · fee · Intent `COMPLETED` | **외부 DEBIT 전·FAILED 확정:** 예약 해제(`locked`−) · Intent `FAILED`. **외부 DEBIT 성공 후 내부 오류:** FAILED로 닫지 않음 · 예약 유지 · 재시도/대사. **UNKNOWN:** 예약 유지 · MS 미지급 |
+
+**Redeem hold 여력 (B5-0 · v1.6 확정)**
+
+```text
+가용 환전 여력(redeemable) = available_balance + credit_limit - locked_balance
+
+beginRedeemHold (지갑 FOR UPDATE):
+  여력 < amount → 거절 (예약·Exchange·Job 없음)
+  locked_balance += amount   # 여력 예약. 사용자 MS lot 잠금이 아님
+  ledger lockedDelta = +amount
+  Exchange ASSET_LOCKED + DEBIT job (동일 TX)
+```
+
+- **`partner_coin_wallets.locked_balance` ≠ 사용자 MS 잠금.** 업체 **환전 가능 한도의 예약**이다. 사용자 coin `locked`와 이름이 같아도 의미가 다르다 (§12.4·§12.7).
+- 현행 유동성 = **신용 한도형(§12.4)**. 한도 예약 ≠ BRIT 실준비금(D19/D20).
+- `ASSET_LOCKED`는 **실제 hold(CHARGE: MS lock / REDEEM: 여력 예약)가 커밋된 뒤에만** 쓴다.
+- B5를 ChargeAdapter의 단순 반대로 구현하지 않는다. 필수 보완 3가지는 **§12.7**(공통 지갑 규칙) · **§12.6.8**(예약 생명주기·원장) · 위 용어 구분.
+- CHARGE 상세는 **§8.8**. REDEEM 상세는 **§12.6**.
 
 **공통 규칙**
 
@@ -1150,6 +1174,100 @@ PartnerExchangeOrchestrator (공통 흐름)
 - HTTP 타임아웃·5xx·파싱 실패 = **UNKNOWN** ≠ FAILED. STATUS·대사만.
 - Intent는 승인·만료·투영. **자산 SoT는 `partner_exchanges`**.
 - 연결 해제(`revoke`)는 진행 중 Exchange/Intent가 있으면 거절 (§5.4).
+- `COMPLETED` postMessage/Webhook은 **settle 완료 후**만. 업체 CREDIT/DEBIT 성공만으로 완료 신호를 내지 않는다.
+
+### 8.8 CHARGE 자산 확보·동시성·실패 상세 (B4 제품 경로)
+
+> **목적:** REDEEM(B5)과 같은 수준으로 CHARGE의 hold·외부 호출·settle을 검토할 수 있게 한다.  
+> **코드 SoT:** `lockAmount` → `authorize` → `beginChargeLock` → CREDIT Worker → `settleIfTerminal`.  
+> Sandbox 동기 `POST /exchanges/charge`·B3 `confirm` 후행 적립은 PoC이며 아래 제품 경로와 **자산 순서가 다르다.**
+
+#### 8.8.1 제품 경로 단계별 자산 상태
+
+| 단계 | API / 주체 | Intent | Exchange | 사용자 MS | 업체 coin | 업체 포인트(외부) |
+|---|---|---|---|---|---|---|
+| Intent create | `POST …/payments/intents` (amount 생략 가능) | `CREATED` | — | 변화 없음 | 변화 없음 | — |
+| 금액 확정 | Embed `POST …/lock` (`lockAmount`) | `CREATED` + amount 고정 | — | **아직 잠금 없음** (잔액 사전검사만) | — | — |
+| PIN 승인 | Embed `authorize` | `PAYMENT_PROCESSING` | 생성 중 | — | — | — |
+| Hold | `beginChargeLock` (동일 승인 TX 경로) | `PAYMENT_PROCESSING` | `ASSET_LOCKED` | **nonSellable → locked** (`partner_exchange_coin_lots`) | 변화 없음 | 미지급 |
+| Outbox | 동일 TX | — | + CREDIT job | 잠금 유지 | — | — |
+| 외부 CREDIT | Worker → `POST /brit/operations` | — | `PARTNER_PROCESSING` | 잠금 유지 | 변화 없음 | 업체 원장 적립 시도 |
+| Settle SUCCEEDED | `settleIfTerminal` | `COMPLETED` | `COMPLETED` | **locked 소비(확정 차감)** | **available+** | 지급 확정 |
+| Settle FAILED | 외부 실패 확정 | `FAILED` | `FAILED_CONFIRMED` | **unlock** | 변화 없음 | 미지급 확정 |
+| UNKNOWN | 5xx·타임아웃·조회 불명 | `PAYMENT_PROCESSING` 유지 | `RECONCILIATION_REQUIRED` 가능 | **잠금 유지** | 변화 없음 | 불명 |
+
+핵심: CHARGE는 **외부 CREDIT보다 먼저** 사용자 MS를 잠근다. 따라서 “업체 포인트만 주고 BRIT MS는 안 깎인” 상태보다, “MS는 잠겼는데 업체 포인트가 안 간” 상태가 기본 실패 모드다. 후자는 unlock/대사로 복구 가능하고, 전자(포인트만 지급)는 모델 A에서 의도적으로 막는다.
+
+#### 8.8.2 `beginChargeLock` 책임 (원자)
+
+```text
+BEGIN TRANSACTION
+  1. partner ACTIVE · link ACTIVE · user ACTIVE
+  2. idempotencyKey(intent:{intentId}) 중복 → 기존 Exchange 반환 (+ in-flight면 CREDIT job 보장)
+  3. Exchange(REQUESTED) 생성
+  4. lockNonSellableInTransaction(user, amount)  # 부족 시 전체 롤백
+  5. partner_exchange_coin_lots 기록
+  6. Exchange → ASSET_LOCKED
+  7. enqueue CREDIT job (동일 TX)
+COMMIT
+```
+
+- 잠금 실패(잔액 부족) 시 Exchange·Job·Intent 확정이 남지 않도록 롤백한다. Intent는 authorize 경로에서 `FAILED` 등으로 정리한다(구현: beginChargeLock throw → Intent FAILED).
+- **수수료 accrual·업체 coin+·MS 확정 차감은 hold에 없다.** settle SUCCEEDED에서만.
+
+#### 8.8.3 동시성 — CHARGE가 안전한 이유 / 남는 리스크
+
+**이미 막히는 것**
+
+| 시나리오 | 방어 |
+|---|---|
+| 동일 Intent PIN 재호출 | Intent 상태·`authorizedUserId` · Exchange `idempotencyKey=intent:{id}` |
+| 동일 `externalOrderId` 재생성 | Intent `(partnerId, externalOrderId)` 멱등 · 금액/키 불일치 시 conflict |
+| 같은 사용자 두 Intent가 잔액 초과 CHARGE | 각 hold의 `lockNonSellable`이 Lot/잔액을 직렬화. 두 번째가 부족하면 롤백 |
+| CREDIT 중복 호출 | 업체 `exchangeId` 멱등 · Attempt 이력 · Job Lease |
+| CREDIT 성공 응답 유실 후 재시도 | STATUS 우선 · 최초 결과 재반환 |
+
+**의도적으로 잠금을 유지하는 것 (실패로 단정 금지)**
+
+| 시나리오 | 처리 |
+|---|---|
+| CREDIT HTTP 타임아웃 | UNKNOWN · STATUS · 잠금 유지 |
+| CREDIT 200이지만 STATUS와 충돌 | 자동 unlock 금지 · 대사 |
+| settle 직전 BRIT DB 장애 (외부는 SUCCEEDED) | 잠금 유지 · settle 재시도. **unlock로 “복구”하지 않음** |
+
+**CHARGE에서 남는 검토 포인트 (REDEEM과 대칭으로 볼 것)**
+
+1. **`lockAmount` ≠ MS 잠금.** Embed 금액 확정(`lockAmount`)은 Intent 필드만 고정한다. 이 구간과 PIN 사이에 다른 CHARGE/출금이 nonSellable을 소진하면 authorize/`beginChargeLock`에서 거절된다. UX상 “확인 화면까지 갔는데 PIN에서 잔액 부족”이 가능하며, **잔액을 PIN 직전·hold에서 다시 검사**하는 현재 구조가 맞다.
+2. **외부 CREDIT 성공 후 settle 내부 실패.** MS는 아직 locked(가용 아님). 사용자는 잔액이 줄어 보이지만(잠금), 업체 포인트는 이미 받았을 수 있다. 복구는 **settle 재실행**(consume + 업체 coin+ + fee)이지 unlock이 아니다. 운영 대사(B4-6)가 이 큐를 본다.
+3. **이중 적립 가드.** 샘플/레거시 `confirm`과 Operations CREDIT가 동시에 돌면 포인트가 두 번 올라갈 수 있다. B4는 `LEGACY_CONFIRM`/`BRIT_OPERATIONS` 이중 적립 차단을 둔다. 연동 업체는 **한 경로만** 써야 한다.
+4. **Production CREDIT 게이트.** Sandbox만 실호출. 게이트 전 Production에서 job이 쌓이거나 no-op인지는 운영 정책을 문서·플래그로 고정한다(B4 후속).
+5. **판매가능 비대칭(MC-P3).** CHARGE는 nonSellable만 잠근다. sellable만 가진 사용자는 잔액이 있어도 충전 실패. 정책은 §12.5 보류.
+
+#### 8.8.4 CHARGE vs REDEEM — hold 대칭표
+
+| | CHARGE (B4) | REDEEM (B5) |
+|---|---|---|
+| Hold 대상 | 사용자 MS (nonSellable → locked) | 업체 전환 여력 (`locked_balance` 예약) |
+| Hold 시점 | PIN 직후 · 외부 CREDIT **전** | PIN 직후 · 외부 DEBIT **전** |
+| 외부 op | `CREDIT` (포인트 +) | `DEBIT` (포인트 −) |
+| Settle 성공 | MS lock 소비 · 업체 coin+ | 예약 소진 · 사용자 MS+ · 업체 coin− |
+| Settle 실패 확정 (외부 전·미실행) | MS unlock | 예약 해제 |
+| UNKNOWN / 외부 성공·내부 미확정 | MS 잠금 유지 · 미 unlock | 예약 유지 · **MS 미지급** |
+| “외부만 성공·BRIT 미확정” 위험 | 포인트 지급됨 · MS는 잠금(소비 대기) | 포인트 차감됨 · MS 미지급 → **절대 단순 FAILED로 닫지 않음** |
+| 한도/잔액 동시성 | 사용자 Lot 잠금으로 직렬화 | 업체 지갑 `FOR UPDATE` + `locked_balance`로 직렬화 |
+
+REDEEM에서 “사전검사만 하고 외부 DEBIT 후 settle에서 한도 재검사”하면, 동시 요청이 둘 다 샵 DEBIT에 성공한 뒤 한쪽 settle만 거절될 수 있다. CHARGE가 안전한 이유는 **같은 실수를 MS 쪽에서 하지 않기 때문**(외부 전에 hold)이다. B5는 그 패턴을 업체 여력 예약으로 복제한다 (§12.6).
+
+#### 8.8.5 CHARGE 검토 체크리스트 (운영·구현)
+
+- [ ] PIN 전 `lockAmount`만으로 MS가 줄지 않는가
+- [ ] `beginChargeLock`과 CREDIT job이 항상 같은 TX인가
+- [ ] 잔액 부족 시 Exchange·Job이 커밋되지 않는가
+- [ ] UNKNOWN에서 Embed/SDK가 `FAILED`/`ERROR`를 내지 않는가
+- [ ] 외부 SUCCEEDED 후 내부 settle 실패 시 unlock하지 않는가
+- [ ] 동일 `exchangeId` CREDIT 10회 → 포인트 1회만 증가하는가
+- [ ] Intent `COMPLETED` = Exchange settle 완료와 일치하는가
+- [ ] 연결 해제 시 in-flight CHARGE가 409로 막히는가 (§5.4)
 
 ---
 
@@ -1177,12 +1295,14 @@ B3에서 `USER_AUTHORIZED`는 순간 상태이며, 성공 시 같은 요청에�
 
 ```text
 REQUESTED
-  → ASSET_LOCKED
-  → PARTNER_PROCESSING          # 업체 credit / status
+  → ASSET_LOCKED                 # CHARGE: MS lock 완료 / REDEEM: 업체 여력 예약 완료 (§8.7)
+  → PARTNER_PROCESSING           # 업체 CREDIT(CHARGE) 또는 DEBIT(REDEEM) / status
       ├─ COMPLETED
       ├─ FAILED_CONFIRMED
       └─ RECONCILIATION_REQUIRED
 ```
+
+`ASSET_LOCKED`는 **hold가 커밋된 상태**다. 예약·잠금 없이 “승인만 된” 단계에 쓰지 않는다.
 
 B3는 Exchange를 authorize 안에서 곧바로 `COMPLETED`까지 닫는다.
 
@@ -1298,22 +1418,27 @@ opener.postMessage(
 ## 12. REDEEM — 업체 포인트 환전
 
 > **구현 상태:** Sandbox **서버 동기** `POST /v1/partner/exchanges/redeem` 는 구현됨 (§17).  
-> Embed 승인 UI·비동기 Intent 환전은 **B5** (슬라이스 B5-0…5 · §18). B4 CHARGE(모델 A)와 **같은 Exchange·attempts 골격**으로 확장하되, 자산 순서는 반대(업체 포인트 확보 → MS 지급)다 (§8.2·§8.7).
+> Embed 승인 UI·비동기 Intent 환전은 **B5** (슬라이스 B5-0…5 · §18). B4 CHARGE(모델 A)와 **같은 Exchange·attempts 골격**으로 확장하되, 자산 순서는 반대(업체 포인트 DEBIT 확인 → MS 지급)다 (§8.2·§8.7·§8.8).  
+> **B5-0 확정:** 신용 한도형(§12.4) 유지 · hold에서 `locked_balance` **원자 예약** · `ASSET_LOCKED` = 예약 완료 · UNKNOWN/외부 DEBIT 성공 후 내부 실패 시 MS 미지급·단순 FAILED 금지.
 
 ### 12.1 정의
 
 업체 포인트를 차감하고 BRIT MS로 전환한다.
 
-### 12.2 정상 흐름
+### 12.2 정상 흐름 (제품 · B5 목표)
 
-1. 사용자가 업체에서 환전을 요청한다.
-2. 업체가 환전 세션을 생성한다.
-3. BRIT에서 계정 연결을 확인한다.
-4. 사용자가 환전을 승인한다.
-5. 업체가 포인트 사용 가능 여부를 확인한다.
-6. 업체가 포인트를 예약·차감한다.
-7. BRIT이 MS 지급을 확정한다.
-8. 전환 결과와 수수료를 기록한다.
+| 단계 | 주체 | 처리 |
+|---|---|---|
+| 1 | 사용자·업체 | 업체 사이트에서 환전 금액 선택. **업체 서버가 자사 포인트 잔액·금액을 검증** |
+| 2 | 업체 서버 | `POST …/payments/intents` · `exchangeType=REDEEM` · **amount 필수** · Scope `EXCHANGE_REDEEM` · 수수료 정책 **스냅샷(create 시)** |
+| 3 | 사용자 | Embed 로그인·연결·**고정 금액 확인**·PIN (금액 재선택 UI 없음 — D3) |
+| 4 | BRIT | `beginRedeemHold` — 업체 여력 **원자 예약** · Exchange `ASSET_LOCKED` · DEBIT job · Intent `PAYMENT_PROCESSING`. **사용자 MS 미지급** |
+| 5 | BRIT Worker | 업체 `DEBIT` (멱등 `exchangeId`) |
+| 6 | 업체 | 포인트 차감 · 결과/거래번호 반환 |
+| 7 | BRIT settle | DEBIT **성공 확정** 시에만 예약 소진 + 사용자 MS credit + fee · Intent `COMPLETED` · Webhook |
+| 8 | SDK | `COMPLETED`는 **7번 settle 후**만 (§8.4) |
+
+동기 Sandbox `POST /exchanges/redeem`는 한 TX에서 업체 coin debit → 사용자 MS credit이며, Embed/Outbox가 없다. 제품 경로로 쓰지 않는다.
 
 ### 12.3 기존 BRIT 원장 연결
 
@@ -1328,17 +1453,34 @@ opener.postMessage(
 > **용어:** `partner_coin_wallets.available_balance`는 **업체 전환 순잔액**(CHARGE+/REDEEM−)이다.  
 > 법인이 P2P에 쓸 **소유 MS 지갑이 아니다.** 순잔액 +N ≠ 판매 가능 MS +N. (`brit-ecosystem-v1` §3)
 
+#### 필드 의미 (v1.6 · 필수)
+
+| 필드 | 의미 | 아닌 것 |
+|---|---|---|
+| `available_balance` | CHARGE로 +, REDEEM 확정으로 − 되는 **전환 순잔액** | 법인 P2P 판매 MS · 실물 준비금 |
+| `credit_limit` | 순잔액이 내려갈 수 있는 바닥(`available >= -credit_limit`) | 사용자에게 지급할 MS 재고 |
+| `locked_balance` | **진행 중 REDEEM이 선점한 환전 여력** (B5 hold) | 사용자 MS lot 잠금 · 업체 “보유 MS” 잠금 |
+
+```text
+redeemable(표시·판정 공통) = available_balance + credit_limit - locked_balance
+```
+
+> **코드 갭 (B5-1에서 수정):** 현행 `PartnerCoinService.debitAvailable`·`remainingCredit`(`toSummary`)은 `locked_balance`를 **무시**한다.  
+> 예약만 넣고 debit API를 그대로 두면 동기 REDEEM·다른 차감이 한도를 **이중 사용**할 수 있다. B5-1은 §12.7 공식으로 통일한다.
+
 | 항목 | 정책 |
 |---|---|
-| 단위 | 업체별 `partner_coin_wallets.credit_limit` (MS 최소단위, 0 이상 정수) |
-| 기본값 | `0` — 한도를 주지 않은 업체는 잔액이 음수가 되는 REDEEM 불가 |
-| 판정 | REDEEM 후 `available_balance >= -credit_limit` 이면 허용 |
-| 초과 시 | 즉시 거절 `409 PARTNER_CREDIT_LIMIT_EXCEEDED`. 트랜잭션 전체 롤백(사용자 지급·수수료 기록 없음) |
-| CHARGE | 순잔액만 증가. **법인 P2P 판매 가능 잔액을 자동 증가시키지 않음** |
-| 한도 하향 | 현재 음수 잔액보다 작게 내려도 허용. 이후 REDEEM만 막힘 |
-| 변경 | Admin만 (`PATCH /v1/admin/partners/:id/wallet/credit-limit`), 감사 로그 `UPDATE_PARTNER_CREDIT_LIMIT` |
+| 단위 | 업체별 `credit_limit` (MS 최소단위, 0 이상 정수) |
+| 기본값 | `0` — 한도 없으면 음수 잔액 REDEEM 불가 |
+| 판정 (모든 REDEEM 차감·예약) | `redeemable >= amount` · 확정 후 `available >= -credit_limit` |
+| 예약 (B5 hold) | `locked_balance += amount` + ledger `lockedDelta` (새 exposure 테이블 불필요) |
+| 초과 시 | `409 PARTNER_CREDIT_LIMIT_EXCEEDED`. hold 전 → Exchange/Job 없음 |
+| CHARGE | `available`만 증가(여력↑). 법인 P2P MS 자동 증가 없음 |
+| 한도 하향 | `available >= -newLimit` 유지. **진행 중 `locked`가 새 redeemable을 깨면 거절**(§12.7) |
+| 변경 | Admin `PATCH …/wallet/credit-limit` · 감사 `UPDATE_PARTNER_CREDIT_LIMIT` |
 
-**유동성 정책 논의:** 현행 = 신용 한도형(B). 사업 추천 = 사전 확보형(A) 기본 + 선별 한도형 — **D20**. 수수료 수납만으로 REDEEM 원금 위험이 해소되지 않음 — **D19**.
+**유동성 (B5 범위):** 신용 한도형. hold = 한도 **여력 예약**만.  
+**D19/D20 (별 트랙):** 수수료 ≠ 원금 담보. 실준비금형은 B5 비범위.
 
 ### 12.5 충전·환전 판매 가능 여부 비대칭 (미결정 · 보류 MC-P3)
 
@@ -1359,6 +1501,174 @@ opener.postMessage(
 1. CHARGE는 판매 불가 → 판매 가능 순서로 차감하고, REDEEM은 판매 불가로 지급한다. 우회 경로를 막지만 §12.3·ERD의 `PARTNER_REDEEM = sellable` 정책을 바꿔야 한다.
 2. CHARGE 차감 순서만 바꾸고 REDEEM은 판매 가능 지급을 유지한다. 충전 실패는 해결되지만 우회 경로는 남는다.
 3. CHARGE 때 쓴 판매 불가 금액을 사용자·업체별로 기록하고, REDEEM 때 그만큼은 판매 불가로 되돌려 지급한다. 정확하지만 별도 원장이 필요하다.
+
+### 12.6 REDEEM hold·동시성·실패 정책 (B5-0 확정)
+
+> CHARGE 대칭 서술: §8.8. 여기서는 비동기 REDEEM만 다룬다.
+
+#### 12.6.1 왜 “사전검사 + settle 재검사”만으로는 부족한가
+
+```text
+(잘못된 순서)
+PIN → 한도 사전검사만 → Exchange → 업체 DEBIT → settle에서 한도 재검사 → MS 지급
+```
+
+한도 여력 100k에 A·B가 각 80k를 동시에 요청하면, 둘 다 사전검사를 통과한 뒤 **둘 다 샵 포인트 DEBIT에 성공**하고, settle에서 한쪽만 한도 초과로 거절될 수 있다.  
+이때 거절된 쪽은 **업체 포인트는 빠졌는데 BRIT MS는 없음**이 된다. 업체 지갑 `FOR UPDATE`는 settle 시점에만 걸려 있으면 이미 늦다.
+
+#### 12.6.2 확정 순서 (CHARGE와 대칭)
+
+```text
+PIN
+  → beginRedeemHold: 지갑 FOR UPDATE · 여력 검사 · locked_balance += amount
+       · Exchange ASSET_LOCKED · DEBIT job   (동일 TX)
+  → Worker: 업체 DEBIT
+  → settle SUCCEEDED: available− · locked− · 사용자 MS+ · fee · Intent COMPLETED
+  → settle FAILED(외부 미차감 확정): locked− · Intent FAILED · MS 미지급
+  → UNKNOWN / 외부 차감 성공·내부 미확정: locked 유지 · MS 미지급 · STATUS/대사 · FAILED로 닫지 않음
+```
+
+#### 12.6.3 `beginRedeemHold` 책임 (원자 · B5-1)
+
+```text
+BEGIN TRANSACTION
+  1. Intent 상태·exchangeType=REDEEM · Scope
+  2. user ACTIVE · link ACTIVE
+  3. 지갑 ensure + pessimistic_write
+  4. redeemable = available + credit_limit - locked  ≥ amount
+  5. locked_balance += amount
+  6. ledger: lockedDelta = +amount (REDEEM_RESERVE)
+  7. Exchange(REDEEM) ASSET_LOCKED
+  8. enqueue DEBIT job
+  9. Intent PAYMENT_PROCESSING
+COMMIT
+```
+
+- 예약 실패 시 Exchange·Job·예약·ledger가 모두 롤백된다.
+- **사용자 MS credit은 hold에 없다** (B5-3 settle). 예약 ≠ MS 지급 보장의 완료.
+- `ASSET_LOCKED` = 업체 여력 예약 완료. MS lot 잠금이 아니다.
+
+#### 12.6.4 실패·취소 세분화
+
+| 상황 | 처리 |
+|---|---|
+| Intent create 전 요청 오류 · amount 누락 · Scope 없음 | 생성 거절 |
+| PIN 실패 | 승인 전 유지 · 예약 없음 |
+| hold 한도 부족 | 거절 · 예약·Exchange 없음 |
+| hold TX DB 오류 | 롤백 · 재시도 가능 |
+| 외부 DEBIT 전 취소(정책 허용 시) | 예약 해제 후 실패 확정 |
+| 외부 DEBIT UNKNOWN | 취소 확정 금지 · 예약 유지 |
+| 외부 DEBIT FAILED 확정 | 예약 해제 · Intent FAILED |
+| 외부 DEBIT SUCCEEDED 후 settle 내부 오류 | **FAILED 금지** · 예약 유지 · settle 재시도/대사 |
+
+#### 12.6.5 Intent `exchangeType` · 멱등 (B5-1)
+
+- `partner_payment_intents.exchange_type` = `CHARGE` \| `REDEEM` · NOT NULL · 기존 행 CHARGE 백필 · 생성 후 변경 불가.
+- authorize는 타입별 `beginChargeLock` / `beginRedeemHold` 분기.
+- `(partnerId, externalOrderId)` 동일·필드 일치 → 기존 Intent. 타입·금액·사용자 불일치 → 409.
+- 수수료 정책 스냅샷: **Intent create 시 고정**. authorize는 검증만. accrual 확정은 settle.
+
+#### 12.6.6 Job 게이트
+
+- Job 타입 `CREDIT` / `DEBIT` 명시 분기. 기존 CHARGE Worker가 DEBIT을 CREDIT으로 처리하지 않는다.
+- B5-1…5 코드 완료. **Production Client 신규 REDEEM**은 계속 게이트(Sandbox만 시작). 진행 중 건 복구는 유지.
+- Sandbox·테스트에서만 hold→job 적재를 검증할 수 있다.
+
+#### 12.6.7 B5-1 필수 테스트 (문서 체크리스트)
+
+- [ ] CHARGE Intent 회귀
+- [ ] REDEEM amount 누락 · Scope 없음 → 거절
+- [ ] 동일 `externalOrderId` 재요청 → 멱등 / 타입 불일치 409
+- [ ] PIN 성공 → Exchange + Job · MS 지급 없음 · 샵 DEBIT 없음(B5-1) · `locked`↑ · ledger `lockedDelta=+`
+- [ ] PIN 중복 → Exchange·Job·예약 중복 없음
+- [ ] 한도 부족 → 예약 없음
+- [ ] 동시 REDEEM 2건·합계 한도 초과 → 한도 내만 예약
+- [ ] hold TX 오류 → 예약·Exchange·Job·ledger 전부 롤백
+- [ ] 예약 존재 시 동기 `debitAvailable`/다른 차감이 여력을 이중 쓰지 못함 (§12.7)
+- [ ] `remainingCredit`/포털 표시 = `available + credit_limit - locked`
+
+#### 12.6.8 예약 생명주기 · 원장 (v1.6 · B4 MS lock과 대칭)
+
+> 목적: **업체 포인트 DEBIT 성공 후**에도 BRIT가 MS 지급을 포기(단순 FAILED)하지 않도록, 예약의 유지·소진·해제를 B4 lock과 같은 규칙으로 고정한다.
+
+| 단계 | `locked_balance` | 업체 ledger (개념 entry) | 사용자 MS | Intent / Exchange |
+|---|---|---|---|---|
+| `beginRedeemHold` | +amount | `lockedDelta=+amount` · `REDEEM_RESERVE` | 변화 없음 | `PAYMENT_PROCESSING` / `ASSET_LOCKED` |
+| 외부 DEBIT 진행·UNKNOWN | **유지** | — | 미지급 | 비터미널 · STATUS/대사 |
+| 외부 DEBIT FAILED 확정 | −amount | `lockedDelta=-amount` · `REDEEM_RESERVE_RELEASE` | 미지급 | Intent `FAILED` / `FAILED_CONFIRMED` |
+| settle SUCCEEDED | −amount 와 함께 `available`−amount | `availableDelta=-` · `lockedDelta=-` · `REDEEM_RESERVE_CONSUME` 후 사용자 `PARTNER_REDEEM` credit | **지급** | 둘 다 `COMPLETED` · Webhook |
+| 외부 SUCCEEDED · settle 내부 실패 | **유지** | settle 재시도 전까지 추가 release 없음 | 미지급 | **FAILED로 닫지 않음** · 대사 |
+| 예약 ledger 없음·증거 불일치 | **유지**(타 Exchange locked 미소비) | consume/release 금지 | 미지급 | `RECONCILIATION_REQUIRED` |
+
+**B5-3 소유 검증:** `locked_balance` 총액만으로 consume하지 않는다. 해당 Exchange의 `REDEEM_RESERVE` ledger(`referenceId=exchangeId`, 금액 일치, 미 consume/release)와 DEBIT Attempt 증거를 확인한 뒤에만 확정한다.
+
+**금지**
+
+- 예약만으로 SDK/`COMPLETED` 또는 “MS 지급 완료” 안내
+- 외부 DEBIT 성공 증거를 본 뒤 한도/DB 오류를 이유로 예약 해제 + Intent FAILED
+- hold 없이 `ASSET_LOCKED` 표기
+- ledger에 `lockedDelta` 없이 `locked_balance`만 변경 (운영 대사 불가)
+- 다른 Exchange가 예약한 `locked`를 가로채 consume
+
+**B4 대칭**
+
+| B4 CHARGE | B5 REDEEM |
+|---|---|
+| MS lock | 여력 reserve |
+| consume on SUCCEEDED | consumeReserve + MS credit |
+| unlock on FAILED 확정 | releaseReserve |
+| UNKNOWN → lock 유지 | UNKNOWN → reserve 유지 |
+
+### 12.7 업체 지갑 공통 동시성·한도 규칙 (v1.6 · B5-1 필수)
+
+> B5를 ChargeAdapter의 반대만으로 구현하면 안 되는 **두 번째 이유:**  
+> `partner_coin_wallets`는 REDEEM hold뿐 아니라 **CHARGE settle, 동기 REDEEM, Admin 한도 변경, (향후) 관리 보정**이 같은 행을 건드린다.  
+> 경로마다 공식이 다르면 예약이 뚫린다.
+
+#### 12.7.1 단일 공식 · 단일 잠금
+
+```text
+redeemable = available_balance + credit_limit - locked_balance
+
+모든 잔액·한도·예약 변경:
+  ensureWallet(partnerId) + pessimistic_write 후 수행
+```
+
+포털·Admin·API의 “추가 환전 가능액” 표시도 **동일 공식**을 쓴다. (`locked` 무시 금지)
+
+#### 12.7.2 변이 API 계약 (B5-1에서 `PartnerCoinService`에 맞춤)
+
+| 연산 | 효과 | 여력 검사 | ledger |
+|---|---|---|---|
+| `reserve(amount)` | `locked += amount` | `redeemable >= amount` | `lockedDelta=+` |
+| `releaseReserve(amount)` | `locked -= amount` | locked 충분 | `lockedDelta=-` |
+| `consumeReserve(amount)` | `available -= amount` · `locked -= amount` | 확정 후 `available >= -credit_limit` · locked 충분 | available·locked delta |
+| `debitAvailable(amount)` | `available -= amount` (동기/레거시) | **`redeemable >= amount`** (locked 반영 · B5-1 수정) | `availableDelta=-` |
+| `creditAvailable(amount)` | `available += amount` (CHARGE settle) | — | `availableDelta=+` |
+| `updateCreditLimit(newLimit)` | `credit_limit = newLimit` | `available >= -newLimit` **그리고** 변경 후 `redeemable >= 0` (진행 중 예약이 새 한도를 초과하면 **거절**) | 감사 로그(기존) |
+
+- 동기 Sandbox `POST /exchanges/redeem`도 B5-1 이후에는 **locked를 반영한** `debitAvailable`을 쓰거나, 가능하면 `reserve`→즉시 `consumeReserve`와 동일한 불변식을 만족해야 한다.
+- **향후** Admin 잔액 보정·수동 지급 API가 추가되면 이 표에 연산을 추가하고, 임의로 `available`/`locked`를 공식 밖으로 바꾸지 않는다.
+
+#### 12.7.3 경로별 상호작용
+
+| 경로 | 지갑 영향 | 주의 |
+|---|---|---|
+| CHARGE settle | `creditAvailable` → 여력↑ | 진행 중 REDEEM 예약과 충돌 없음(여력만 증가). 같은 row 잠금으로 직렬화 |
+| REDEEM hold | `reserve` | 외부 DEBIT **전** |
+| REDEEM settle 성공 | `consumeReserve` + 사용자 MS+ | 한 TX |
+| REDEEM 실패 확정 | `releaseReserve` | 외부 미차감 확정일 때만 |
+| 동기 REDEEM | `debitAvailable`(여력에 locked 포함) | hold 없는 PoC. 제품 경로는 Embed+hold |
+| Admin 한도 하향 | `updateCreditLimit` | 예약 중이면 새 redeemable이 음수가 되지 않게 거절 |
+| (향후) Admin 보정 | TBD · §12.7.2 불변식 준수 | 증거 없는 강제 완료·unlock과 동일하게 금지 정신 유지 (§8.4) |
+
+#### 12.7.4 B5를 단순 미러로 두면 안 되는 세 가지 (요약)
+
+1. **`locked_balance` 의미:** 여력 예약이지 사용자 MS 잠금이 아니다 (§12.4).
+2. **공통 한도 규칙:** CHARGE·REDEEM·Admin이 같은 `redeemable` 공식·지갑 잠금을 쓴다 (본 절).
+3. **예약 생명주기·원장:** 포인트 차감 후 MS 지급을 포기하지 않도록 유지/소진/해제와 `lockedDelta`를 남긴다 (§12.6.8).
+
+이 세 가지를 지키면 Intent → Hold → Outbox → Operations → Settlement 골격은 B4와 동일하게 두고 REDEEM만 확장할 수 있다.
 
 ---
 
@@ -1388,9 +1698,8 @@ effectiveTo
 
 ### 13.2 거래별 수수료 스냅샷
 
-수수료는 Intent 생성 또는 거래 승인 시점에 계산·고정한다.
-
-확정 시점을 결정해야 하며, 현재 추천은 **Intent 생성 시 견적을 고정하고 거래 완료 시 수수료 발생을 확정**하는 방식이다.
+> **B5-0 확정:** Intent **create** 시 업체 수수료 정책을 스냅샷으로 고정한다. authorize는 스냅샷·Intent 유효성만 검증한다.  
+> `partner_fee_accruals` **발생(ACCRUED)** 은 settle 성공(CHARGE/REDEEM 모두) 시에만.
 
 완료된 거래에는 이후 수수료 정책 변경을 소급 적용하지 않는다.
 
@@ -1649,7 +1958,7 @@ GET    /v1/partner/payments
 | B3s | 샘플 샵 2단계 (SDK·Embed) | **완료** | 샘플 `@brit/sdk` · `openBritLink`/`openBritPay` |
 | B3d | 파트너 최종 DX 문서화 | **완료(문서)** | §6.5 · D25 — `openCharge`/`openRedeem` · Operations · Kit |
 | B4 | 모델 A · 잠금·credit·복구·Webhook·운영 대사 | **B4-1…6 완료(코드)** · Production CREDIT 게이트 후속 | §8.2–8.6 · D18 · B4-1…6 · Operations §6.5.4 |
-| B5 | Embed/비동기 REDEEM UX | 부분(동기 API만) · **다음 본작업** | `openRedeem` Hosted UI + 업체 포인트→MS · 슬라이스 B5-0…5 |
+| B5 | Embed/비동기 REDEEM UX | **완료(코드 · B5-0…5)** | Hosted UI + `openBritRedeem` + 샘플 환전 · Production 신규는 게이트 |
 | B6 | 수수료·정산 | 부분(정책·accrual) | 업체별 정산서·정산 API |
 | B7 | 환불·자동화 | 미착수 | 반대 거래·대사·운영 자동화 |
 
@@ -1672,8 +1981,9 @@ GET    /v1/partner/payments
 
 1. ~~MC-P1·P2·P4·P5·P9~~ / ~~B3·B3s·B3d(문서)~~ / ~~B4-1…6~~ 완료
 2. ~~공통 예외·Embed `pendingReview`·연결 해제 가드~~ 완료 (§5.4·§8.4·§8.7)
-3. **B5** `openRedeem` Hosted UI + 비동기 Intent (아래 B5-1…n) — §8.7 RedeemAdapter
-4. SDK를 §6.5 `openCharge`/`openRedeem`/`getStatus`로 수렴 · MC-P3(D13)·MC-P8·P9-8은 정책/운영 준비 후
+3. ~~**B5-0** 정책·문서~~ 완료 (v1.6 · §8.8 · §12.6–12.7 · 지갑 공통 규칙)
+4. ~~**B5-1…5**~~ Embed/비동기 REDEEM + SDK·샘플 완료(코드) (§12.6–12.7 · §8.7 · §6.5)
+5. Production REDEEM 게이트 완화·MC-P3(D13)·MC-P8·P9-8은 정책/운영 준비 후
 
 연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5.
 
@@ -1692,17 +2002,19 @@ GET    /v1/partner/payments
 
 ##### B5 구현 슬라이스 (Embed/비동기 REDEEM)
 
-> **전제:** §8.7 RedeemAdapter · §8.4 UNKNOWN 규칙 · 동기 `POST /exchanges/redeem` Sandbox는 PoC 유지.  
-> **MC-P3(판매가능 비대칭)** 은 B5와 독립. B5 기본은 현행 sellable `PARTNER_REDEEM` 유지.
+> **전제:** §8.7 RedeemAdapter · §8.8 CHARGE 대칭 · §12.6–12.7 · §8.4 UNKNOWN.  
+> 동기 `POST /exchanges/redeem` Sandbox는 PoC 유지(단 **debitAvailable은 locked 반영** — §12.7). **MC-P3** 독립.  
+> **유동성:** §12.4 신용 한도형 + 여력 예약. D19/D20 비범위.  
+> **금지:** ChargeAdapter 단순 미러만으로 B5 구현 (§12.7.4 세 가지).
 
 | ID | 범위 | 완료 기준 |
 |---|---|---|
-| **B5-0** | 정책·문서 고정 | §12 Embed 흐름 + §8.7 RedeemAdapter + UNKNOWN 시 MS 미지급 · 한도 검증 시점 |
-| **B5-1** | Redeem Intent create/lock/authorize | `direction=REDEEM` Intent · 금액·한도 사전 검사 · PIN → `beginRedeemHold` · `PAYMENT_PROCESSING` |
-| **B5-2** | Worker `DEBIT` / `STATUS` | Outbox DEBIT job · 불명 시 STATUS 우선 · `settleIfTerminal` REDEEM 분기 |
-| **B5-3** | Settle / release | SUCCEEDED→MS credit+업체 debit+fee+Intent COMPLETED · FAILED→롤백·Intent FAILED · UNKNOWN 잠금/미지급 유지 |
-| **B5-4** | Embed Hosted UI | 금액→확인→PIN→processing/pendingReview (CHARGE 결과 모델 재사용, 카피만 REDEEM) |
-| **B5-5** | SDK · 샘플 | `openBritRedeem` 또는 `openRedeem` · sample-shop 환전 버튼 · Webhook 이벤트 |
+| **B5-0** | 정책·문서 고정 | **문서(v1.6):** §8.7·§8.8·§12.2–12.7 — 여력 예약 · `locked_balance`≠MS 잠금 · 공통 `redeemable` 공식 · 예약 생명주기·원장 · 외부 DEBIT 후 단순 FAILED 금지 · 수수료 create 스냅샷 · Job 게이트 |
+| **B5-1** | 지갑 API + Redeem Intent hold | **완료(코드):** `reserve`/`releaseReserve`/`consumeReserve` · `debitAvailable`·`remainingCredit` locked 반영 · Intent `exchangeType` · REDEEM amount 필수 · Scope 서비스 검증 · `beginRedeemHold`+DEBIT job · Worker `DEBIT_NOT_ENABLED` · **MS 미지급 · 실 DEBIT 미실행** |
+| **B5-2** | Worker `DEBIT` / `STATUS` | **완료(코드):** `startPartnerDebit` · Worker DEBIT/STATUS 분기 · CREDIT 혼선 금지 · settle REDEEM no-op(당시) · 샘플 Operations DEBIT |
+| **B5-3** | Settle / release | **완료(코드):** `settleIfTerminal` REDEEM 분기 · `commitRedeem`(`consumeReserve`+`PARTNER_REDEEM` credit+fee 스냅샷+COMPLETED) · `abortRedeem`(`releaseReserve`) · Exchange별 `REDEEM_RESERVE` ledger 소유·DEBIT 증거 검증 · 불변식 위반→`RECONCILIATION_REQUIRED`(FAILED 금지) · UNKNOWN/내부 TX 실패→예약 유지 |
+| **B5-4** | Embed Hosted UI | **완료(코드):** 동일 `embed-pay` · `exchangeType` 분기 · REDEEM 금액 UI 없음·lock 스킵·Confirm/PIN/processing 카피 · `canAuthorize` nonSellable 미적용 · Production 신규 REDEEM 게이트 · authorize 네트워크 오류 시 status 재조회 |
+| **B5-5** | SDK · 샘플 | **완료(코드):** `openBritRedeem`/`openRedeem`(+`openCharge` alias) · sample-shop `/api/redeem/intents`+환전 UI · Operations DEBIT·Webhook 재사용 · `COMPLETED`=settle 후만 · Production 신규 REDEEM은 계속 게이트 |
 
 ### 18.1 샘플 샵 (`brit-sample-shop`)
 
