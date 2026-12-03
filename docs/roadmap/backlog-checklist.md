@@ -41,7 +41,7 @@
 | EX-1 | 홈 「거래소」진입 | `[x]` | FE | 퀵액션 → `Market` Activity | — |
 | EX-2 | 마켓 요약 API | `[x]` | API | `GET /v1/market/summary` (주문 수·총 Coin) | — |
 | EX-3 | 공개 매도 목록 API | `[x]` | API | `seller` 통계(거래·완료율·분쟁·신규) 포함 | 정렬 쿼리·min/max는 후속 |
-| EX-4 | 거래소 화면 | `[x]` | FE | 카드+통계·정렬·Apply · **판매 CTA**(FE-B2 완료, 모드칩 제거) | min/max·더보기=**FE-B10·B11**. viewer 배지는 후속 |
+| EX-4 | 거래소 화면 | `[x]` | FE | 카드·정렬·Apply·판매 CTA·**금액 필터·더 보기**(FE-B10·B11) | viewer 배지는 후속 |
 | EX-5 | 매칭 vs 마켓 분리 | `[x]` | DOC/FE | 거래소 카피·Market API / candidates 분리 | — |
 | EX-6 | 양측 호가/depth | `[ ]` | API/FE | 없음 (Phase 2 개념) | 이번 큰 틀 밖. 필요 시 별도 |
 
@@ -214,7 +214,7 @@ SoT: [`brit-api/docs/p0/security-money-flow-hardening.md`](../../../brit-api/doc
 |----|------|------|------|
 | OT-1 | Store / Community | `[ ]` | 플레이스홀더 “준비 중” (P2) |
 | OT-2 | Split 진행률 UI | `[~]` | `SplitTradeDashboard` 존재. Compose↔HTTP 분할 등록·고도화는 D23/에픽. FE-B* 밖 |
-| OT-3 | trade→home wallet 결합 | `[~]` | 표시 정합 **FE-B9**. `features/wallet/` 폴더 분리는 잔여 |
+| OT-3 | trade→home wallet 결합 | `[~]` | 표시 정합 **FE-B9 완료**. `features/wallet/` 폴더 분리는 잔여 |
 | OT-4 | 분쟁 당사자 증빙 HTTP | `[~]` | 서비스 있음, 사용자 controller 미노출(관리자만) |
 | OT-5 | seller-accept 문서 | `[x]` | `trade-seller-accept-flow.md` 헤더를 Apply/Accept 구현 상태로 맞춤 |
 
@@ -271,10 +271,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ```text
 0. ~~저장소 정리~~  ~~brit-admin 미커밋 코드 커밋~~ · ~~로그인 상태로 B7 「문의하기」 확인~~ · (선택) 미푸시 커밋 재정렬
-1. ~~FE-B8~~ → FE-B9    ~~권한 UI~~ · 잔액 표시 정합 (트랙 B)
+1. ~~FE-B8~~ → ~~FE-B9~~ → ~~FE-B10~~ → ~~FE-B11~~ → ~~FE-B12~~ → ~~FE-B13~~
 2. FE-CS-2          나머지 가이드 트리 5개 + 딥링크 확장 (support.md §7)
-3. FE-B10 → FE-B11  거래소 필터·더 보기
-4. FE-B12 → FE-B13  재사용 정리
 병행 (트랙 A)       TQ-2…3 → AD-* → API/AD-CS 상담 채팅 → FE-CS-3
 틈틈이 (QA)         QA-5 → QA-2·3 → QA-1·4
 ```
@@ -290,7 +288,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
-소비자 FE-B1~B8 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
+소비자 FE-B1~B13 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
@@ -303,18 +301,14 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ### 트랙 B — 소비자 FE 작은 블록 (권장: 한 세션 = 한 블록)
 
-SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B9**.
+SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-CS-2**.
 
 | 순위 | ID | 작업 | 백로그 |
 |------|-----|------|--------|
-| — | ~~FE-B1~~ … ~~FE-B8~~ · ~~FE-CS-MVP~~ | … · 권한 UI · CS 허브/가이드 | 2026-12 완료 |
-| 1 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
-| 2 | **FE-B10** | 거래소 금액 필터 | EX-4 |
-| 3 | **FE-B11** | 거래소 더 보기 | EX-4 |
-| 4 | **FE-B12** | SellOrderRow 정리 | — |
-| 5 | **FE-B13** | UserSummary 수렴 | — |
+| — | ~~FE-B1~~ … ~~FE-B13~~ · ~~FE-CS-MVP~~ | 권한·지갑·거래소 필터/더보기·행 정리 | 2026-12 완료 |
+| 1 | **FE-CS-2** | 나머지 가이드 트리 + 딥링크 | support.md §7 |
 
-트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B9**부터.
+트랙 A와 B는 **병행 가능**. 소비자 FE 다음은 **FE-CS-2**.
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
@@ -341,7 +335,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B9** (FE-B8 권한 UI 완료).
+5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-CS-2** (트랙 B FE-B9~B13 완료).
 
 ---
 

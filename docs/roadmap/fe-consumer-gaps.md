@@ -56,11 +56,11 @@
 | **FE-B7** | 거래 상세 문의하기 | `[x]` | TX-6 | `openSupportContact({ source: 'transaction-detail', tradeId })` (2026-12) |
 | **FE-CS-MVP** | 고객센터 허브 + 가이드 | `[x]` | — | `Support` 허브 · `SupportGuide` 챗봇형 · 트리 login/PIN · 홈·My 진입 (2026-12) |
 | **FE-B8** | `canTrade` / 환전 권한 UI | `[x]` | MC-7 | `mePermissions` + `useNewTradeBlocked` 권한 사유 · 홈 Callout · Compose/거래소/업체연결 (2026-12) |
-| **FE-B9** | 홈 지갑 nonSellable 반영 | `[ ]` | OT-3 일부 | 충전분(판매불가)과 판매가능 잔액이 홈/판매 CTA에 혼동되지 않음 |
-| **FE-B10** | 거래소 금액 필터 | `[ ]` | EX-4 | min/max(또는 구간) UI → `listMarketSellOrders` 쿼리 반영 |
-| **FE-B11** | 거래소 더 보기·페이지 | `[ ]` | EX-4 | size 고정 30 탈출. 「더 보기」또는 페이지로 추가 로드 |
-| **FE-B12** | `SellOrderRow` 정리 | `[ ]` | — | 미사용 공용 행을 Market/Matching에 통합하거나 삭제. 중복 카드 1경로 |
-| **FE-B13** | 상대 요약 컴포넌트 수렴 | `[ ]` | — | `UserSummary` ↔ `MarketSellerIdentity` 공통 조각 추출 또는 한쪽 위임 |
+| **FE-B9** | 홈 지갑 전체·sellable 표시 | `[x]` | OT-3 일부 | 히어로=전체 · 메타=판매 가능/거래 중 · 판매 Compose=sellable (2026-12) |
+| **FE-B10** | 거래소 금액 필터 | `[x]` | EX-4 | 금액 프리셋 칩 → min/max 쿼리 (2026-12) |
+| **FE-B11** | 거래소 더 보기·페이지 | `[x]` | EX-4 | page/size=20 + 「더 보기」·필터 유지 (2026-12) |
+| **FE-B12** | `SellOrderRow` 정리 | `[x]` | — | matching 전용. marketplace 모드 제거 (2026-12) |
+| **FE-B13** | 상대 요약 컴포넌트 수렴 | `[x]` | — | `CounterpartyIdentity` 공통 조각 (2026-12) |
 
 ---
 
@@ -135,37 +135,33 @@
 - **하지 않음:** Embed
 - **Done:** `[x]` 2026-12
 
-### FE-B9 — 지갑 표시 (OT-3 일부)
+### FE-B9 — 지갑 표시 (OT-3 일부) ✅
 
-- **파일:** `homeWallet.store.ts`, `homeWalletSync`, coins API 매핑, 판매 CTA
-- **문제:** API는 sellable/nonSellable 등 구분, 홈은 available/locked만 → 충전분과 판매가능 혼동
-- **작업:** 홈에 판매가능/전체(또는 잠금) 구분 표시. 판매 Compose는 sellable만
-- **하지 않음:** `features/wallet/` 폴더 분리 전체(그건 OT-3 잔여)
-- **Done:** 숫자가 원장 의미와 맞음. 카피 한 줄
+- **파일:** `homeWallet.store.ts`, `homeWalletSync`, `HomeBalanceCard`, `useTradeComposeScreen`
+- **표현:** 히어로 = **전체 보유**. 메타 = 판매 가능 · 거래 중. 판매 Compose 한도 = `sellableCoin`
+- **하지 않음:** `features/wallet/` 폴더 분리 (OT-3 잔여)
+- **Done:** `[x]` 2026-12
 
-### FE-B10 — 거래소 금액 필터 (EX-4)
+### FE-B10 — 거래소 금액 필터 (EX-4) ✅
 
-- **파일:** `useMarketScreen.ts`, `market.api.ts`, Market UI
-- **작업:** min/max(또는 프리셋) → 기존 쿼리 파라미터 전달. 빈 결과 상태
-- **Done:** 필터 변경 시 목록이 서버 기준으로 바뀜
+- **파일:** `MarketAmountFilterChips`, `amountFilter.ts`, `useMarketScreen`, mock `listMarketSellOrders`
+- **작업:** 전체 / 10만 이하 / 10~30만 / 30~50만 / 50만 이상 → `minAmount`/`maxAmount`
+- **Done:** `[x]` 2026-12
 
-### FE-B11 — 거래소 페이지네이션 (EX-4)
+### FE-B11 — 거래소 페이지네이션 (EX-4) ✅
 
-- **파일:** 동일
-- **작업:** `page`/`cursor` + 「더 보기」. B10과 필터 상태 유지
-- **Done:** 30건 넘는 fixture에서 추가 로드 확인
+- **파일:** 동일. `MARKET_PAGE_SIZE=20` + 「더 보기」. 필터 변경 시 1페이지부터 재조회
+- **Done:** `[x]` 2026-12
 
-### FE-B12 — SellOrderRow 정리
+### FE-B12 — SellOrderRow 정리 ✅
 
-- **파일:** `orders/components/SellOrderList.tsx`, `SellOrderRow.tsx`, Market/Matching 카드
-- **작업:** (1) 거래소·매칭이 공용 행을 쓰도록 통합 **또는** (2) 미사용 파일 삭제 + 주석/문서 정리
-- **Done:** import 그래프에 죽은 “공용” 행 없음. 신뢰 줄(`formatTradeTrustLine`)은 유지
+- **결정:** matching만 `SellOrderList`/`SellOrderRow`. 거래소는 `MarketSellOrderList` 유지. marketplace 모드 제거
+- **Done:** `[x]` 2026-12
 
-### FE-B13 — 상대 요약 수렴
+### FE-B13 — 상대 요약 수렴 ✅
 
-- **파일:** `UserSummary`, `MarketSellerIdentity`
-- **작업:** Avatar+닉+신뢰 라인 공통 프레젠테이션 추출
-- **Done:** 두 화면이 공통 조각을 씀. 시각 회귀만 확인
+- **파일:** `shared/ui/CounterpartyIdentity.tsx` ← `UserSummary` · `MarketSellerIdentity`
+- **Done:** `[x]` 2026-12
 
 ---
 
@@ -190,7 +186,7 @@
 2. 한 세션 = **한 블록**. B4처럼 옵션이 있으면 커밋/PR 본문에 A/B 선택 명시.  
 3. 상담 진입은 `openSupportContact` 단일 경로. 고객센터 화면 진입은 `push('Support')`. 규칙은 [`support.md`](../domains/support.md) §2.  
 4. 알림·SellOrderDetail 시트 규칙(N3)은 건드리지 말 것.  
-5. 다음 작은 착수: **FE-B9**.
+5. 다음 작은 착수: **FE-CS-2** (B9 뒤 가이드 트리). 트랙 B 소블록 FE-B9~B13 완료.
 
 ---
 
