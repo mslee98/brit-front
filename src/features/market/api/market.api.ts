@@ -15,80 +15,61 @@ export function shouldUseMarketHttpApi(): boolean {
   return shouldUseHttpApi()
 }
 
+const MOCK_SEED_AMOUNTS = [
+  270_000, 520_000, 180_000, 350_000, 130_000, 80_000, 95_000, 420_000, 610_000,
+  55_000, 220_000, 310_000, 480_000, 75_000, 150_000, 200_000, 250_000, 300_000,
+  400_000, 450_000, 500_000, 550_000, 90_000, 110_000, 160_000, 190_000, 240_000,
+  280_000, 330_000, 370_000, 410_000, 470_000, 530_000, 580_000, 60_000,
+] as const
+
+const MOCK_NICKS = ['테**', '김**', '이**', '박**', '최**', '정**', '한**'] as const
+
+const MOCK_ITEMS: MarketSellOrderItemDto[] = MOCK_SEED_AMOUNTS.map((amount, index) => {
+  const completed = 3 + ((index * 17) % 210)
+  return {
+    sellOrderId: `mock-sell-${index + 1}`,
+    seller: {
+      nickname: MOCK_NICKS[index % MOCK_NICKS.length],
+      completedTradeCount: completed,
+      completionRatePct: 90 + (index % 10),
+      disputeCount: index % 5 === 0 ? 1 : 0,
+      isNewSeller: completed < 20,
+      hasTradedBefore: index % 3 === 0,
+    },
+    remainingCoinAmount: String(amount),
+    minimumTradeAmount: String(Math.min(50_000, amount)),
+    createdAt: new Date(Date.UTC(2026, 10, 1 + (index % 28), 8 + (index % 12))).toISOString(),
+  }
+})
+
 const MOCK_SUMMARY: MarketSummaryDto = {
-  availableSellOrderCount: 5,
-  availableCoinAmount: '1450000',
+  availableSellOrderCount: MOCK_ITEMS.length,
+  availableCoinAmount: String(
+    MOCK_ITEMS.reduce((sum, item) => sum + Number(item.remainingCoinAmount), 0),
+  ),
 }
 
-const MOCK_LIST: MarketSellOrderListDto = {
-  items: [
-    {
-      sellOrderId: 'mock-sell-1',
-      seller: {
-        nickname: '테**',
-        completedTradeCount: 128,
-        completionRatePct: 98,
-        disputeCount: 0,
-        hasTradedBefore: true,
-      },
-      remainingCoinAmount: '270000',
-      minimumTradeAmount: '50000',
-      createdAt: '2026-11-05T10:00:00.000Z',
-    },
-    {
-      sellOrderId: 'mock-sell-2',
-      seller: {
-        nickname: '김**',
-        completedTradeCount: 45,
-        completionRatePct: 96,
-        disputeCount: 1,
-        isNewSeller: false,
-      },
-      remainingCoinAmount: '520000',
-      minimumTradeAmount: '100000',
-      createdAt: '2026-11-05T14:00:00.000Z',
-    },
-    {
-      sellOrderId: 'mock-sell-3',
-      seller: {
-        nickname: '이**',
-        completedTradeCount: 3,
-        completionRatePct: 100,
-        disputeCount: 0,
-        isNewSeller: true,
-      },
-      remainingCoinAmount: '180000',
-      minimumTradeAmount: '50000',
-      createdAt: '2026-11-06T01:00:00.000Z',
-    },
-    {
-      sellOrderId: 'mock-sell-4',
-      seller: {
-        nickname: '박**',
-        completedTradeCount: 210,
-        completionRatePct: 99,
-        disputeCount: 2,
-        hasTradedBefore: true,
-      },
-      remainingCoinAmount: '350000',
-      minimumTradeAmount: '100000',
-      createdAt: '2026-11-04T08:00:00.000Z',
-    },
-    {
-      sellOrderId: 'mock-sell-5',
-      seller: {
-        nickname: '최**',
-        completedTradeCount: 12,
-        completionRatePct: 92,
-        disputeCount: 0,
-        isNewSeller: true,
-      },
-      remainingCoinAmount: '130000',
-      minimumTradeAmount: '30000',
-      createdAt: '2026-11-06T02:00:00.000Z',
-    },
-  ],
-  pagination: { page: 1, size: 20, totalItems: 5, totalPages: 1 },
+function listMockSellOrders(input: {
+  page?: number
+  size?: number
+  minAmount?: number
+  maxAmount?: number
+}): MarketSellOrderListDto {
+  const page = input.page ?? 1
+  const size = input.size ?? 20
+  const filtered = MOCK_ITEMS.filter((item) => {
+    const amount = Number(item.remainingCoinAmount)
+    if (input.minAmount != null && amount < input.minAmount) return false
+    if (input.maxAmount != null && amount > input.maxAmount) return false
+    return true
+  })
+  const totalItems = filtered.length
+  const totalPages = Math.max(1, Math.ceil(totalItems / size))
+  const start = (page - 1) * size
+  return {
+    items: filtered.slice(start, start + size),
+    pagination: { page, size, totalItems, totalPages },
+  }
 }
 
 function normalizeItem(raw: MarketSellOrderItemDto): MarketSellOrderItemDto {
@@ -134,7 +115,7 @@ export async function listMarketSellOrders(
   } = {},
 ): Promise<MarketSellOrderListDto> {
   if (!shouldUseMarketHttpApi()) {
-    return MOCK_LIST
+    return listMockSellOrders(input)
   }
 
   const params = new URLSearchParams()

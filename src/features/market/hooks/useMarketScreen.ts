@@ -25,11 +25,16 @@ import {
 } from '../api/market.api'
 import { MARKET_APPLY_SUCCESS, MARKET_LOAD_ERROR } from '../copy'
 import type {
+  MarketAmountFilterId,
   MarketListing,
   MarketSellOrderItemDto,
   MarketSortId,
   MarketSummaryDto,
 } from '../types'
+import {
+  amountFilterToRange,
+  MARKET_PAGE_SIZE,
+} from '../utils/amountFilter'
 import { sortMarketItems } from '../utils/sortMarketItems'
 
 export function useMarketScreen() {
@@ -52,15 +57,21 @@ export function useMarketScreen() {
 
   const [summary, setSummary] = useState<MarketSummaryDto | null>(null)
   const [items, setItems] = useState<MarketSellOrderItemDto[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [selected, setSelected] = useState<MarketListing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [isApplying, setIsApplying] = useState(false)
   const [sort, setSort] = useState<MarketSortId>('recommended')
+  const [amountFilter, setAmountFilter] = useState<MarketAmountFilterId>('all')
 
   const sortedItems = useMemo(() => sortMarketItems(items, sort), [items, sort])
+  const hasMore = page < totalPages
+  const amountRange = useMemo(() => amountFilterToRange(amountFilter), [amountFilter])
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -70,10 +81,16 @@ export function useMarketScreen() {
       try {
         const [nextSummary, list] = await Promise.all([
           getMarketSummary(),
-          listMarketSellOrders({ page: 1, size: 30 }),
+          listMarketSellOrders({
+            page: 1,
+            size: MARKET_PAGE_SIZE,
+            ...amountRange,
+          }),
         ])
         setSummary(nextSummary)
         setItems(list.items)
+        setPage(list.pagination.page)
+        setTotalPages(list.pagination.totalPages)
       } catch {
         setLoadError(true)
         showSnackbar(snackbar, MARKET_LOAD_ERROR)
@@ -82,7 +99,7 @@ export function useMarketScreen() {
         setIsRefreshing(false)
       }
     },
-    [snackbar],
+    [amountRange, snackbar],
   )
 
   useEffect(() => {
@@ -95,6 +112,33 @@ export function useMarketScreen() {
     if (isActive && !wasActiveRef.current) void load({ silent: true })
     wasActiveRef.current = isActive
   }, [isActive, load])
+
+  const handleAmountFilterChange = useCallback((id: MarketAmountFilterId) => {
+    setAmountFilter(id)
+  }, [])
+
+  const handleLoadMore = useCallback(async () => {
+    if (!hasMore || isLoadingMore) return
+    setIsLoadingMore(true)
+    try {
+      const nextPage = page + 1
+      const list = await listMarketSellOrders({
+        page: nextPage,
+        size: MARKET_PAGE_SIZE,
+        ...amountRange,
+      })
+      setItems((prev) => {
+        const seen = new Set(prev.map((item) => item.sellOrderId))
+        return [...prev, ...list.items.filter((item) => !seen.has(item.sellOrderId))]
+      })
+      setPage(list.pagination.page)
+      setTotalPages(list.pagination.totalPages)
+    } catch {
+      showSnackbar(snackbar, MARKET_LOAD_ERROR)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }, [amountRange, hasMore, isLoadingMore, page, snackbar])
 
   const openSellEntry = useOpenSellEntry()
 
@@ -245,14 +289,19 @@ export function useMarketScreen() {
     items: sortedItems,
     isLoading,
     isRefreshing,
+    isLoadingMore,
     loadError,
     selected,
     sheetOpen,
     isApplying,
     sort,
+    amountFilter,
+    hasMore,
     listScrollRef,
     authRequiredDialog,
     setSort,
+    handleAmountFilterChange,
+    handleLoadMore,
     handleSellEntry,
     handleSelect,
     handleSheetOpenChange,

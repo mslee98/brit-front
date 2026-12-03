@@ -8,6 +8,7 @@ import { IconLightningFill } from '@karrotmarket/react-monochrome-icon'
 import { PrefixIcon, ScrollFog, Text, VStack } from '@seed-design/react'
 
 import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
+import { MarketAmountFilterChips } from '../features/market/components/MarketAmountFilterChips'
 import { MarketApplyBottomSheet } from '../features/market/components/MarketApplyBottomSheet'
 import { MarketHero } from '../features/market/components/MarketHero'
 import { MarketSellEntryButton } from '../features/market/components/MarketSellEntryButton'
@@ -16,8 +17,10 @@ import { MarketSortChips } from '../features/market/components/MarketSortChips'
 import { MarketSummaryCard } from '../features/market/components/MarketSummaryCard'
 import {
   MARKET_AUTO_FIND_CTA,
+  MARKET_EMPTY_FILTER_HINT,
   MARKET_EMPTY_HINT,
   MARKET_LOAD_ERROR,
+  MARKET_LOAD_MORE,
   MARKET_TITLE,
 } from '../features/market/copy'
 import { useMarketListScrollFog } from '../features/market/hooks/useMarketListScrollFog'
@@ -89,6 +92,10 @@ const MarketActivity: ActivityComponentType<'Market'> = () => {
 
                   <MarketSellEntryButton onClick={screen.handleSellEntry} />
 
+                  <MarketAmountFilterChips
+                    value={screen.amountFilter}
+                    onChange={screen.handleAmountFilterChange}
+                  />
                   <MarketSortChips value={screen.sort} onChange={screen.setSort} />
                 </VStack>
               </div>
@@ -111,8 +118,20 @@ const MarketActivity: ActivityComponentType<'Market'> = () => {
                       />
                       {screen.items.length === 0 ? (
                         <Text textStyle="t4Regular" color="fg.neutralMuted">
-                          {MARKET_EMPTY_HINT}
+                          {screen.amountFilter === 'all'
+                            ? MARKET_EMPTY_HINT
+                            : MARKET_EMPTY_FILTER_HINT}
                         </Text>
+                      ) : null}
+                      {screen.hasMore ? (
+                        <BottomActionButton
+                          size="medium"
+                          variant="neutralOutline"
+                          loading={screen.isLoadingMore}
+                          onClick={() => void screen.handleLoadMore()}
+                        >
+                          {MARKET_LOAD_MORE}
+                        </BottomActionButton>
                       ) : null}
                     </VStack>
                   </div>

@@ -45,6 +45,14 @@ export interface MarketListing {
   remainingCoinAmount: number
 }
 
+/** 거래소 금액 필터 프리셋 (FE-B10) — API minAmount/maxAmount로 전달 */
+export type MarketAmountFilterId =
+  | 'all'
+  | 'under100k'
+  | 'from100k'
+  | 'from300k'
+  | 'from500k'
+
 export type MarketSortId =
   | 'recommended'
   | 'amountAsc'

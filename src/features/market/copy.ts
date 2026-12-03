@@ -16,8 +16,17 @@ export const MARKET_SORT_AMOUNT_ASC = '금액 낮은순'
 export const MARKET_SORT_AMOUNT_DESC = '금액 높은순'
 export const MARKET_SORT_RECENT = '최근 등록순'
 
+export const MARKET_AMOUNT_FILTER_ALL = '전체'
+export const MARKET_AMOUNT_FILTER_UNDER_100K = '10만 이하'
+export const MARKET_AMOUNT_FILTER_FROM_100K = '10~30만'
+export const MARKET_AMOUNT_FILTER_FROM_300K = '30~50만'
+export const MARKET_AMOUNT_FILTER_FROM_500K = '50만 이상'
+
 export const MARKET_EMPTY = '지금 나와 있는 판매글이 없어요'
 export const MARKET_EMPTY_HINT = '나중에 다시 확인하거나, 원하는 금액으로 자동 찾아 보세요.'
+export const MARKET_EMPTY_FILTER_HINT =
+  '이 금액대 판매글이 없어요. 다른 금액을 골라 보세요.'
+export const MARKET_LOAD_MORE = '더 보기'
 export const MARKET_LOAD_ERROR = '거래소 정보를 불러오지 못했어요'
 
 export const MARKET_BADGE_SELLING = '판매 중'
