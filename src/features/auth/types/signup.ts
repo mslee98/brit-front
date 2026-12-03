@@ -136,7 +136,8 @@ export interface SessionListItem {
 
 export interface RecoverAccountPayload {
   phone: string
-  octomoVerified: boolean
+  /** 거래 PIN (6자리). OCTOMO 대신 2요소로 사용 */
+  pin: string
   accountNumberLast4: string
   name: string
   birthDate: string

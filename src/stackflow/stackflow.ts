@@ -11,6 +11,7 @@ import FindLoginIdActivity from '../activities/auth/FindLoginIdActivity'
 import LoginActivity from '../activities/auth/LoginActivity'
 import TransactionPinActivity from '../activities/auth/TransactionPinActivity'
 import SecuritySettingsActivity from '../activities/auth/SecuritySettingsActivity'
+import TradeSettingsActivity from '../activities/auth/TradeSettingsActivity'
 import NotificationSettingsActivity from '../activities/auth/NotificationSettingsActivity'
 import NotificationCenterActivity from '../activities/NotificationCenterActivity'
 import PartnerLinkApproveActivity from '../activities/PartnerLinkApproveActivity'
@@ -77,6 +78,7 @@ export const { Stack, actions } = stackflow({
     RegistrationStatus: RegistrationStatusActivity,
     Login: LoginActivity,
     AccountSettings: AccountSettingsActivity,
+    TradeSettings: TradeSettingsActivity,
     ChangePassword: ChangePasswordActivity,
     ChangeBankAccount: ChangeBankAccountActivity,
     TransactionPin: TransactionPinActivity,

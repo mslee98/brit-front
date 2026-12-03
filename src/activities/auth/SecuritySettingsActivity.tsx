@@ -1,9 +1,12 @@
 /**
- * SecuritySettingsActivity — 패스키·로그인 기기(세션) 관리
+ * SecuritySettingsActivity — 비밀번호 · 패스키 · 로그인 기기
  */
+import type { ReactElement } from 'react'
 import type { ActivityComponentType } from '@stackflow/react'
-import { Text, VStack } from '@seed-design/react'
+import { IconChevronRightLine, IconKeyholeShieldLine } from '@karrotmarket/react-monochrome-icon'
+import { Icon, Text, VStack } from '@seed-design/react'
 import { List, ListButtonItem, ListItem } from 'seed-design/ui/list'
+import { ListHeader } from 'seed-design/ui/list-header'
 
 import { ActivityScreenLayout } from '../../app/layouts/ActivityScreenLayout'
 import { useSecuritySettingsScreen } from '../../features/auth/hooks/useSecuritySettingsScreen'
@@ -12,6 +15,10 @@ import {
   guessDeviceName,
 } from '../../features/auth/utils/deviceLabel'
 import { BottomActionButton } from '../../shared/ui/BottomActionButton'
+
+const rowIcon = (svg: ReactElement) => (
+  <Icon svg={svg} size="x5" color="fg.neutralSubtle" />
+)
 
 const SecuritySettingsActivity: ActivityComponentType<'SecuritySettings'> = () => {
   const screen = useSecuritySettingsScreen()
@@ -24,6 +31,21 @@ const SecuritySettingsActivity: ActivityComponentType<'SecuritySettings'> = () =
         gap="x6"
         style={{ paddingBottom: 'var(--app-content-bottom-padding)' }}
       >
+        <VStack gap="x2">
+          <ListHeader as="h3" variant="mediumWeak">
+            계정
+          </ListHeader>
+          <List>
+            <ListButtonItem
+              title="로그인 비밀번호 변경"
+              detail="현재 비밀번호를 확인한 뒤 바꿔요"
+              prefix={rowIcon(<IconKeyholeShieldLine />)}
+              suffix={rowIcon(<IconChevronRightLine />)}
+              onClick={screen.openChangePassword}
+            />
+          </List>
+        </VStack>
+
         <VStack gap="x3">
           <Text textStyle="t5Bold" color="fg.neutral">
             패스키
@@ -60,7 +82,7 @@ const SecuritySettingsActivity: ActivityComponentType<'SecuritySettings'> = () =
           </BottomActionButton>
           {screen.passkeys.length === 1 && (
             <Text textStyle="t3Regular" color="fg.neutralMuted">
-              패스키가 1개예요. 다른 기기에도 추가해 두면 좋아요해요.
+              패스키가 1개예요. 다른 기기에도 추가해 두면 안전해요.
             </Text>
           )}
         </VStack>

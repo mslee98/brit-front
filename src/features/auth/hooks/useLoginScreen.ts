@@ -11,6 +11,7 @@ import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 
 import { loginWithPasskey, loginWithPassword } from '../api/auth.api'
 import { PASSKEY_LOGIN_ENABLED } from '../constants'
+import { resetAccountRecoveryDraft } from './useAccountRecoveryScreen'
 import { resetFindLoginIdDraft } from './useFindLoginIdScreen'
 import { resetSignupDraft } from '../stores/signupDraft.store'
 import { resetSignupSecrets } from '../stores/signupSecrets.store'
@@ -125,6 +126,7 @@ export function useLoginScreen() {
 
   const goResetPassword = () => {
     setFindSheetOpen(false)
+    resetAccountRecoveryDraft()
     push('AccountRecovery', { step: 'phone' })
   }
 

@@ -9,9 +9,18 @@
  */
 import { shouldUseHttpApi } from '../../../shared/api/apiMode'
 import {
+  changePasswordHttp,
   changeTransactionPinHttp,
+  checkAccountNumberHttp,
+  resetTransactionPinHttp,
+  verifyPinResetIdentityHttp,
   checkLoginIdHttp,
   checkNicknameHttp,
+  checkPhoneHttp,
+  checkResidentNumberHttp,
+  findLoginIdHttp,
+  verifyRecoveryIdentityHttp,
+  verifyRecoveryPinHttp,
   getMeHttp,
   getRegistrationStatusHttp,
   listSessionsHttp,
@@ -22,6 +31,7 @@ import {
   recoverAccountHttp,
   refreshTokensHttp,
   registerPinHttp,
+  requestBankAccountChangeHttp,
   resubmitRegistrationHttp,
   revokeOtherSessionsHttp,
   revokeSessionHttp,
@@ -29,9 +39,18 @@ import {
   verifySmsCodeHttp,
 } from './adapters/auth.http'
 import {
+  changePasswordMock,
   changeTransactionPinMock,
+  checkAccountNumberMock,
+  resetTransactionPinMock,
+  verifyPinResetIdentityMock,
   checkLoginIdMock,
   checkNicknameMock,
+  checkPhoneMock,
+  checkResidentNumberMock,
+  findLoginIdMock,
+  verifyRecoveryIdentityMock,
+  verifyRecoveryPinMock,
   completeSignupMock,
   deletePasskeyMock,
   dismissPasskeyPromptMock,
@@ -46,6 +65,7 @@ import {
   registerPasskeyMock,
   registerPinMock,
   renamePasskeyMock,
+  requestBankAccountChangeMock,
   revokeOtherSessionsMock,
   revokeSessionMock,
   sendSmsCodeMock,
@@ -103,9 +123,59 @@ export async function checkLoginId(loginId: string): Promise<{ available: boolea
   return checkLoginIdMock(loginId)
 }
 
+export async function findLoginId(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ loginIdMasked: string }> {
+  if (shouldUseHttpApi()) return findLoginIdHttp(payload)
+  return findLoginIdMock(payload)
+}
+
+export async function verifyRecoveryIdentity(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ verified: true }> {
+  if (shouldUseHttpApi()) return verifyRecoveryIdentityHttp(payload)
+  return verifyRecoveryIdentityMock(payload)
+}
+
+export async function verifyRecoveryPin(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+  pin: string
+}): Promise<{ verified: true }> {
+  if (shouldUseHttpApi()) return verifyRecoveryPinHttp(payload)
+  return verifyRecoveryPinMock(payload)
+}
+
 export async function checkNickname(nickname: string): Promise<{ available: boolean }> {
   if (shouldUseHttpApi()) return checkNicknameHttp(nickname)
   return checkNicknameMock(nickname)
+}
+
+export async function checkPhone(phone: string): Promise<{ available: boolean }> {
+  if (shouldUseHttpApi()) return checkPhoneHttp(phone)
+  return checkPhoneMock(phone)
+}
+
+export async function checkResidentNumber(
+  residentRegistrationNumber: string,
+): Promise<{ available: boolean }> {
+  if (shouldUseHttpApi()) return checkResidentNumberHttp(residentRegistrationNumber)
+  return checkResidentNumberMock(residentRegistrationNumber)
+}
+
+export async function checkAccountNumber(
+  bankAccountNumber: string,
+): Promise<{ available: boolean }> {
+  if (shouldUseHttpApi()) return checkAccountNumberHttp(bankAccountNumber)
+  return checkAccountNumberMock(bankAccountNumber)
 }
 
 /** @deprecated 가입 완료용 아님 — 거래 PIN 변경은 changeTransactionPin 사용 */
@@ -260,6 +330,28 @@ export async function recoverAccount(
   return recoverAccountMock(payload)
 }
 
+export async function changePassword(payload: {
+  currentPassword: string
+  newPassword: string
+}): Promise<{ success: true }> {
+  if (shouldUseHttpApi()) return changePasswordHttp(payload)
+  return changePasswordMock(payload)
+}
+
+export async function requestBankAccountChange(payload: {
+  pin: string
+  bankCode: string
+  accountNumber: string
+}): Promise<{
+  id: string
+  status: string
+  bankCode: string
+  accountNumberMasked: string
+}> {
+  if (shouldUseHttpApi()) return requestBankAccountChangeHttp(payload)
+  return requestBankAccountChangeMock(payload)
+}
+
 export async function changeTransactionPin(payload: {
   currentPin: string
   newPin: string
@@ -273,6 +365,27 @@ export async function changeTransactionPin(payload: {
   }
   if (shouldUseHttpApi()) return changeTransactionPinHttp(payload)
   return changeTransactionPinMock(payload)
+}
+
+export async function verifyPinResetIdentity(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ verified: true }> {
+  if (shouldUseHttpApi()) return verifyPinResetIdentityHttp(payload)
+  return verifyPinResetIdentityMock(payload)
+}
+
+export async function resetTransactionPin(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+  newPin: string
+}): Promise<{ success: true }> {
+  if (shouldUseHttpApi()) return resetTransactionPinHttp(payload)
+  return resetTransactionPinMock(payload)
 }
 
 export async function fetchSensitiveLockUntil(): Promise<string | null> {

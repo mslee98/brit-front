@@ -4,7 +4,7 @@
  * 책임: 거래 PIN create/confirm + confirm 시 Nest completeSignup (PENDING, 세션 없음)
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { useActivityParams, useFlow } from '@stackflow/react'
+import { useActivityParams, useFlow, useStack } from '@stackflow/react'
 import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 import { showSnackbar } from '../../../shared/utils/showSnackbar'
 import { ApiError } from '../../../shared/api/errors'
@@ -19,20 +19,42 @@ import {
 } from '../stores/signupSecrets.store'
 import { buildSignupConsentItems } from '../utils/buildSignupConsentItems'
 import { formatResidentRegistrationNumber } from '../utils/formatRrn'
+import { goBack } from '../../../stackflow/navigation'
+import { actions } from '../../../stackflow/stackflow'
 import { useSignupExitGuard } from './useSignupExitGuard'
+import { resetFindLoginIdDraft } from './useFindLoginIdScreen'
 
 const PIN_LENGTH = 6
 
 export function useSignupPinFlow() {
   const { step = 'create' } = useActivityParams<'SignupPin'>()
-  const { replace, pop } = useFlow()
+  const { replace } = useFlow()
+  const { activities } = useStack()
   const snackbar = useSnackbarAdapter()
   const exit = useSignupExitGuard()
   const [pin, setPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [duplicateSheetOpen, setDuplicateSheetOpen] = useState(false)
+  const [duplicateDescription, setDuplicateDescription] = useState(
+    '이미 가입된 정보가 있어요. 아이디를 찾거나 비밀번호를 재설정해 주세요.',
+  )
   const hasAdvancedToConfirmRef = useRef(false)
   const hasSubmittedRef = useRef(false)
+
+  const leaveSignupTo = (activity: 'FindLoginId' | 'AccountRecovery') => {
+    setDuplicateSheetOpen(false)
+    resetSignupDraft()
+    resetSignupSecrets()
+    if (activity === 'FindLoginId') {
+      resetFindLoginIdDraft()
+    }
+    const popCount = Math.max(0, activities.length - 1)
+    if (popCount > 0) {
+      actions.pop(popCount, { animate: false })
+    }
+    actions.push(activity, { step: 'phone' }, { animate: true })
+  }
 
   const currentValue = step === 'create' ? pin : confirmPin
   const setCurrentValue = step === 'create' ? setPin : setConfirmPin
@@ -165,10 +187,20 @@ export function useSignupPinFlow() {
             replace('SignupAccount', { step: 'accountNumber' })
             break
           case 'PHONE_ALREADY_EXISTS':
-            showSnackbar(snackbar, '이미 가입된 휴대폰 번호예요.')
+            setDuplicateDescription(
+              '이미 가입된 휴대폰 번호예요. 아이디를 찾거나 비밀번호를 재설정해 주세요.',
+            )
+            setDuplicateSheetOpen(true)
             break
           case 'RESIDENT_NUMBER_ALREADY_EXISTS':
-            showSnackbar(snackbar, '이미 가입된 본인 정보예요.')
+            setDuplicateDescription(
+              '이미 가입된 본인 정보예요. 아이디를 찾거나 비밀번호를 재설정해 주세요.',
+            )
+            setDuplicateSheetOpen(true)
+            break
+          case 'ACCOUNT_NUMBER_TAKEN':
+            showSnackbar(snackbar, '이미 등록된 계좌번호예요.')
+            replace('SignupAccount', { step: 'accountNumber' })
             break
           case 'CONSENT_REQUIRED':
             showSnackbar(snackbar, '필수 약관에 동의해 주세요.')
@@ -207,7 +239,7 @@ export function useSignupPinFlow() {
       return
     }
     e.preventDefault()
-    pop()
+    goBack()
   }
 
   const openExitDialog = () => {
@@ -248,5 +280,10 @@ export function useSignupPinFlow() {
     setExitDialogOpen,
     openExitDialog,
     handleConfirmExit: exit.handleConfirmExit,
+    duplicateSheetOpen,
+    setDuplicateSheetOpen,
+    duplicateDescription,
+    goFindLoginId: () => leaveSignupTo('FindLoginId'),
+    goResetPassword: () => leaveSignupTo('AccountRecovery'),
   }
 }

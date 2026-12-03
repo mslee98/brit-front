@@ -12,6 +12,7 @@ import {
   getIdentityCtaLabel,
   SignupProgressiveForm,
 } from '../../features/auth/components/SignupProgressiveForm'
+import { LoginFindAccountSheet } from '../../features/auth/components/LoginFindAccountSheet'
 import { SignupExitAlertDialog } from '../../features/auth/components/SignupExitAlertDialog'
 import { SignupProgressHeader } from '../../features/auth/components/SignupProgressBar'
 import { SIGNUP_IDENTITY_FORM_ID } from '../../features/auth/constants'
@@ -35,7 +36,7 @@ const SignupIdentityActivity: ActivityComponentType<'SignupIdentity'> = () => {
             form={isCarrierStep ? undefined : SIGNUP_IDENTITY_FORM_ID}
             size="large"
             variant="brandSolid"
-            disabled={isCarrierStep ? false : !screen.canGoNext}
+            disabled={isCarrierStep ? false : !screen.canGoNext || screen.isSubmitting}
             loading={screen.isSubmitting}
             onClick={isCarrierStep ? () => void screen.goNext() : undefined}
           >
@@ -64,6 +65,15 @@ const SignupIdentityActivity: ActivityComponentType<'SignupIdentity'> = () => {
         open={screen.exitDialogOpen}
         onOpenChange={screen.setExitDialogOpen}
         onConfirmExit={screen.handleConfirmExit}
+      />
+
+      <LoginFindAccountSheet
+        open={screen.duplicateSheetOpen}
+        onOpenChange={screen.setDuplicateSheetOpen}
+        title="이미 가입된 계정이에요"
+        description={screen.duplicateDescription}
+        onFindLoginId={screen.goFindLoginId}
+        onResetPassword={screen.goResetPassword}
       />
     </>
   )

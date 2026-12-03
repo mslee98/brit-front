@@ -1,13 +1,20 @@
 /**
- * AccountRecoveryActivity — 2요소 이상 복구 + 쿨다운 안내
+ * AccountRecoveryActivity — 비밀번호 재설정
+ * phone → verify → pin → password → done (아이디 찾기와 동일 신원 + 거래 PIN)
  */
 import type { ActivityComponentType } from '@stackflow/react'
 import { Text, VStack } from '@seed-design/react'
+import { FieldButton } from 'seed-design/ui/field-button'
+import { PinField } from 'seed-design/ui/pin-field'
 import { TextField, TextFieldInput } from 'seed-design/ui/text-field'
 import { PageBanner } from 'seed-design/ui/page-banner'
 
 import { ActivityScreenLayout } from '../../app/layouts/ActivityScreenLayout'
+import { BirthDatePickerSheet } from '../../features/auth/components/BirthDatePickerSheet'
+import { NumericKeypad } from '../../features/auth/components/NumericKeypad'
 import { useAccountRecoveryScreen } from '../../features/auth/hooks/useAccountRecoveryScreen'
+import { formatBirthDateDisplay } from '../../features/auth/utils/formatBirthDate'
+import { TextLinkButton } from '../../shared/components/TextLinkButton'
 import { BottomActionButton } from '../../shared/ui/BottomActionButton'
 
 const AccountRecoveryActivity: ActivityComponentType<'AccountRecovery'> = () => {
@@ -16,7 +23,7 @@ const AccountRecoveryActivity: ActivityComponentType<'AccountRecovery'> = () => 
   if (screen.step === 'done') {
     return (
       <ActivityScreenLayout
-        title="계정 복구"
+        title="비밀번호 재설정"
         showAppBar={false}
         appScreenProps={{ preventSwipeBack: true }}
         bottomCTABehavior="fixed"
@@ -48,7 +55,7 @@ const AccountRecoveryActivity: ActivityComponentType<'AccountRecovery'> = () => 
   if (screen.step === 'password') {
     return (
       <ActivityScreenLayout
-        title="계정 복구"
+        title="비밀번호 재설정"
         onBack={screen.handleStepBack}
         bottomCTABehavior="keyboardAdaptive"
         fixedBottom={
@@ -85,69 +92,122 @@ const AccountRecoveryActivity: ActivityComponentType<'AccountRecovery'> = () => 
     )
   }
 
-  if (screen.step === 'verify') {
+  if (screen.step === 'pin') {
     return (
       <ActivityScreenLayout
-        title="계정 복구"
+        title="비밀번호 재설정"
         onBack={screen.handleStepBack}
-        bottomCTABehavior="keyboardAdaptive"
+        bottomCTABehavior="fixed"
         fixedBottom={
-          <BottomActionButton size="large" variant="brandSolid" onClick={screen.handleVerifyNext}>
-            다음
-          </BottomActionButton>
+          <VStack gap="x3" width="full" align="center">
+            <TextLinkButton tone="neutral" onClick={screen.handleContactSupport}>
+              거래 PIN을 잊으셨나요? 고객센터 문의하기
+            </TextLinkButton>
+          </VStack>
         }
       >
-        <VStack px="spacingX.globalGutter" py="x4" gap="x6">
-          <Text textStyle="screenTitle" color="fg.neutral">
-            추가 확인이 필요해요
-          </Text>
-          <PageBanner
-            tone="warning"
-            variant="weak"
-            description="휴대폰 인증만으로는 비밀번호를 바꿀 수 없어요. 계좌와 신원 정보를 함께 확인해 주세요."
-          />
-          <BottomActionButton
-            size="medium"
-            variant={screen.octomoVerified ? 'neutralWeak' : 'brandSolid'}
-            onClick={screen.handleMarkOctomoVerified}
-          >
-            {screen.octomoVerified ? '기기인증 완료됨' : '기기인증하기'}
-          </BottomActionButton>
-          <TextField
-            label="등록 계좌 끝 4자리"
-            value={screen.accountNumberLast4}
-            onValueChange={({ value }) =>
-              screen.setAccountNumberLast4(value.replace(/\D/g, '').slice(0, 4))
-            }
-          >
-            <TextFieldInput inputMode="numeric" placeholder="1234" maxLength={4} />
-          </TextField>
-          <TextField
-            label="이름"
-            value={screen.name}
-            onValueChange={({ value }) => screen.setName(value)}
-          >
-            <TextFieldInput placeholder="홍길동" />
-          </TextField>
-          <TextField
-            label="생년월일"
-            description="YYYY-MM-DD"
-            value={screen.birthDate}
-            onValueChange={({ value }) => screen.setBirthDate(value)}
-          >
-            <TextFieldInput placeholder="1990-01-01" />
-          </TextField>
+        <VStack px="spacingX.globalGutter" py="x4" gap="x6" flexGrow>
+          <VStack gap="spacingY.betweenText">
+            <Text textStyle="screenTitle" color="fg.neutral">
+              거래 PIN을 입력해 주세요
+            </Text>
+            <Text textStyle="t3Regular" color="fg.neutralMuted">
+              본인 확인을 위해 가입할 때 만든 거래 PIN이 필요해요.
+            </Text>
+          </VStack>
+
+          <PinField length={screen.pinLength} value={screen.pin} aria-label="거래 PIN" />
+
+          <VStack flexGrow justify="flex-end">
+            <NumericKeypad
+              onDigit={screen.handleDigit}
+              onBackspace={screen.handleBackspace}
+              disabled={screen.isSubmitting}
+            />
+          </VStack>
         </VStack>
       </ActivityScreenLayout>
     )
   }
 
+  if (screen.step === 'verify') {
+    return (
+      <>
+        <ActivityScreenLayout
+          title="비밀번호 재설정"
+          onBack={screen.handleStepBack}
+          bottomCTABehavior="keyboardAdaptive"
+          fixedBottom={
+            <BottomActionButton
+              size="large"
+              variant="brandSolid"
+              loading={screen.isSubmitting}
+              disabled={screen.isSubmitting}
+              onClick={() => void screen.handleVerifyNext()}
+            >
+              다음
+            </BottomActionButton>
+          }
+        >
+          <VStack px="spacingX.globalGutter" py="x4" gap="x6">
+            <VStack gap="spacingY.betweenText">
+              <Text textStyle="screenTitle" color="fg.neutral">
+                가입 정보를 확인해 주세요
+              </Text>
+              <Text textStyle="t3Regular" color="fg.neutralMuted">
+                계좌 끝자리와 이름, 생년월일이 맞으면 다음으로 진행해요.
+              </Text>
+            </VStack>
+            <TextField
+              label="등록 계좌 끝 4자리"
+              value={screen.accountNumberLast4}
+              onValueChange={({ value }) =>
+                screen.setAccountNumberLast4(value.replace(/\D/g, '').slice(0, 4))
+              }
+            >
+              <TextFieldInput inputMode="numeric" placeholder="1234" maxLength={4} />
+            </TextField>
+            <TextField
+              label="이름"
+              value={screen.name}
+              onValueChange={({ value }) => screen.setName(value)}
+            >
+              <TextFieldInput placeholder="홍길동" />
+            </TextField>
+            <FieldButton
+              label="생년월일"
+              buttonProps={{
+                'aria-label': '생년월일 선택',
+                onClick: () => screen.setBirthDateSheetOpen(true),
+              }}
+            >
+              {formatBirthDateDisplay(screen.birthDate) || '생년월일 선택'}
+            </FieldButton>
+          </VStack>
+        </ActivityScreenLayout>
+
+        <BirthDatePickerSheet
+          open={screen.birthDateSheetOpen}
+          value={screen.birthDate}
+          onOpenChange={screen.setBirthDateSheetOpen}
+          onSelect={screen.setBirthDate}
+        />
+      </>
+    )
+  }
+
   return (
     <ActivityScreenLayout
-      title="계정 복구"
+      title="비밀번호 재설정"
       bottomCTABehavior="keyboardAdaptive"
       fixedBottom={
-        <BottomActionButton size="large" variant="brandSolid" onClick={screen.handlePhoneNext}>
+        <BottomActionButton
+          size="large"
+          variant="brandSolid"
+          loading={screen.isSubmitting}
+          disabled={screen.isSubmitting}
+          onClick={() => void screen.handlePhoneNext()}
+        >
           다음
         </BottomActionButton>
       }
@@ -158,10 +218,10 @@ const AccountRecoveryActivity: ActivityComponentType<'AccountRecovery'> = () => 
         </Text>
         <TextField
           label="휴대폰 번호"
-          value={screen.phone}
+          value={screen.phoneDisplay}
           onValueChange={({ value }) => screen.setPhone(value)}
         >
-          <TextFieldInput inputMode="tel" placeholder="010-0000-0000" />
+          <TextFieldInput inputMode="numeric" placeholder="010-0000-0000" maxLength={13} />
         </TextField>
       </VStack>
     </ActivityScreenLayout>

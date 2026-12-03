@@ -51,8 +51,9 @@ const SignupAccountActivity: ActivityComponentType<'SignupAccount'> = () => {
           <BottomActionButton
             size="large"
             variant="brandSolid"
-            disabled={!screen.canSubmit}
-            onClick={screen.handleGoPin}
+            disabled={!screen.canSubmit || screen.isSubmitting}
+            loading={screen.isSubmitting}
+            onClick={() => void screen.handleGoPin()}
           >
             거래 PIN 만들기
           </BottomActionButton>
@@ -65,7 +66,7 @@ const SignupAccountActivity: ActivityComponentType<'SignupAccount'> = () => {
           gap="x6"
           onSubmit={(e) => {
             e.preventDefault()
-            screen.handleGoPin()
+            void screen.handleGoPin()
           }}
         >
           <VStack gap="spacingY.betweenText">

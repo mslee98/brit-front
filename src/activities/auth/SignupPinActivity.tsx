@@ -3,6 +3,7 @@ import { Text, VStack } from '@seed-design/react'
 
 import { ActivityScreenLayout } from '../../app/layouts/ActivityScreenLayout'
 import { NumericKeypad } from '../../features/auth/components/NumericKeypad'
+import { LoginFindAccountSheet } from '../../features/auth/components/LoginFindAccountSheet'
 import { SignupExitAlertDialog } from '../../features/auth/components/SignupExitAlertDialog'
 import { SignupProgressHeader } from '../../features/auth/components/SignupProgressBar'
 import { PinField } from 'seed-design/ui/pin-field'
@@ -22,6 +23,11 @@ const SignupPinActivity: ActivityComponentType<'SignupPin'> = () => {
     setExitDialogOpen,
     openExitDialog,
     handleConfirmExit,
+    duplicateSheetOpen,
+    setDuplicateSheetOpen,
+    duplicateDescription,
+    goFindLoginId,
+    goResetPassword,
   } = useSignupPinFlow()
 
   return (
@@ -58,6 +64,15 @@ const SignupPinActivity: ActivityComponentType<'SignupPin'> = () => {
         open={exitDialogOpen}
         onOpenChange={setExitDialogOpen}
         onConfirmExit={handleConfirmExit}
+      />
+
+      <LoginFindAccountSheet
+        open={duplicateSheetOpen}
+        onOpenChange={setDuplicateSheetOpen}
+        title="이미 가입된 계정이에요"
+        description={duplicateDescription}
+        onFindLoginId={goFindLoginId}
+        onResetPassword={goResetPassword}
       />
     </>
   )

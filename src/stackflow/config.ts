@@ -69,8 +69,12 @@ declare module '@stackflow/config' {
     RegistrationStatus: {
       mode?: 'wait' | 'resubmit'
     }
-    Login: {}
+    Login: {
+      /** logout·세션 만료로 강제 진입 시 뒤로가기 숨김 */
+      entry?: 'forced'
+    }
     AccountSettings: {}
+    TradeSettings: {}
     ChangePassword: {}
     ChangeBankAccount: {
       step?: ChangeBankAccountStep
@@ -201,6 +205,10 @@ export const config = defineConfig({
       route: { path: '/my/settings', defaultHistory: under('My') },
     },
     {
+      name: 'TradeSettings',
+      route: { path: '/my/trade-settings', defaultHistory: under('My') },
+    },
+    {
       name: 'ChangePassword',
       route: { path: '/my/password', defaultHistory: under('My') },
     },
@@ -218,11 +226,11 @@ export const config = defineConfig({
     },
     {
       name: 'SecuritySettings',
-      route: '/auth/security',
+      route: { path: '/my/security', defaultHistory: under('My') },
     },
     {
       name: 'NotificationSettings',
-      route: '/auth/notifications',
+      route: { path: '/my/notifications', defaultHistory: under('My') },
     },
     {
       name: 'NotificationCenter',

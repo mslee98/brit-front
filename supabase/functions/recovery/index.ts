@@ -13,7 +13,8 @@ const corsHeaders = {
 
 interface RecoveryBody {
   phone: string;
-  octomoVerified: boolean;
+  /** 거래 PIN 6자리 (OCTOMO 대체 2요소) */
+  pin: string;
   accountNumberLast4: string;
   name: string;
   birthDate: string;
@@ -56,9 +57,9 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "INVALID_JSON" }, 400);
   }
 
-  // OCTOMO alone is not enough
-  if (!body.octomoVerified) {
-    return jsonResponse({ error: "OCTOMO_REQUIRED" }, 400);
+  // 신원 + 거래 PIN (OCTOMO 단독 재설정 금지와 동일 취지)
+  if (!body.pin || !/^\d{6}$/.test(body.pin)) {
+    return jsonResponse({ error: "PIN_REQUIRED" }, 400);
   }
   if (!body.accountNumberLast4 || body.accountNumberLast4.length !== 4) {
     return jsonResponse({ error: "ACCOUNT_REQUIRED" }, 400);

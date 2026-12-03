@@ -1,15 +1,13 @@
 /**
- * AccountSettingsActivity — 내 정보 요약과 계정 변경 진입.
- * 마이 페이지와 같은 아이콘·텍스트·화살표 리스트를 쓴다.
+ * AccountSettingsActivity — 설정 허브 (주제 진입 + 로그아웃).
  */
 import type { ReactElement, ReactNode } from 'react'
 import type { ActivityComponentType } from '@stackflow/react'
 import {
+  IconBellLine,
   IconCardLine,
   IconChevronRightLine,
   IconKeyholeShieldLine,
-  IconLockLine,
-  IconLockOpenedLine,
   IconMobileLine,
   IconPerson2Line,
 } from '@karrotmarket/react-monochrome-icon'
@@ -21,6 +19,7 @@ import { ListHeader } from 'seed-design/ui/list-header'
 
 import { ActivityScreenLayout } from '../../app/layouts/ActivityScreenLayout'
 import { useAccountSettingsScreen } from '../../features/auth/hooks/useAccountSettingsScreen'
+import { PARTNER_LINKS_SETTINGS_DETAIL } from '../../features/partners/copy'
 
 const rowIcon = (svg: ReactElement) => (
   <Icon svg={svg} size="x5" color="fg.neutralSubtle" />
@@ -62,7 +61,7 @@ const AccountSettingsActivity: ActivityComponentType<'AccountSettings'> = () => 
   const profileTitle = screen.loading ? '불러오는 중이에요' : screen.nickname || '내 정보'
 
   return (
-    <ActivityScreenLayout title="계정 설정">
+    <ActivityScreenLayout title="설정">
       <VStack
         px="spacingX.globalGutter"
         pt="x4"
@@ -83,67 +82,41 @@ const AccountSettingsActivity: ActivityComponentType<'AccountSettings'> = () => 
 
         <VStack gap="x2">
           <ListHeader as="h3" variant="mediumWeak">
-            계정 변경
+            설정
           </ListHeader>
           <List>
             <SettingsRow
-              title="로그인 비밀번호 변경"
-              detail="현재 비밀번호를 확인한 뒤 바꿔요"
+              title="로그인 및 보안"
+              detail="비밀번호 · 패스키 · 로그인 기기"
               icon={<IconKeyholeShieldLine />}
-              onClick={screen.openChangePassword}
+              onClick={screen.openSecuritySettings}
             />
             <SettingsRow
-              title="계좌 변경"
-              detail="심사 후 반영돼요"
+              title="거래 설정"
+              detail="계좌 · 거래 PIN"
               icon={<IconCardLine />}
-              onClick={screen.openChangeBankAccount}
+              onClick={screen.openTradeSettings}
             />
-            <SettingsRow
-              title="거래 PIN 변경"
-              detail="현재 PIN을 확인한 뒤 바꿔요"
-              icon={<IconLockLine />}
-              onClick={screen.openChangePin}
-            />
-            <SettingsRow
-              title="거래 PIN을 잊었어요"
-              detail="본인 확인 후 다시 만들어요"
-              icon={<IconLockOpenedLine />}
-              onClick={screen.openResetPin}
-            />
-          </List>
-        </VStack>
-
-        <VStack gap="x2">
-          <ListHeader as="h3" variant="mediumWeak">
-            업체 연결
-          </ListHeader>
-          <List>
             <SettingsRow
               title="연결된 업체"
-              detail="목록 확인·연결 해제"
+              detail={PARTNER_LINKS_SETTINGS_DETAIL}
               icon={<IconPerson2Line />}
               onClick={screen.openPartnerLinks}
             />
             <SettingsRow
-              title="연결 코드 승인"
-              detail="업체 팝업에 보이는 4자리를 입력해요"
-              icon={<IconMobileLine />}
-              onClick={screen.openPartnerLinkApprove}
+              title="알림"
+              detail="푸시·알림 수신 설정"
+              icon={<IconBellLine />}
+              onClick={screen.openNotificationSettings}
             />
           </List>
         </VStack>
 
         <VStack gap="x2">
           <ListHeader as="h3" variant="mediumWeak">
-            로그인
+            로그아웃
           </ListHeader>
           <List>
-            <SettingsRow
-              title="로그인 기기"
-              detail="기기·IP 목록과 개별 종료"
-              icon={<IconMobileLine />}
-              onClick={screen.openSecuritySettings}
-            />
             <SettingsRow
               title="이 기기에서 로그아웃"
               detail="지금 보고 있는 기기만 로그아웃해요"

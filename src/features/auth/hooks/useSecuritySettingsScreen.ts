@@ -1,10 +1,10 @@
 /**
  * useSecuritySettingsScreen
  *
- * 책임: 패스키 목록·추가·삭제·세션 조회/강제 종료
+ * 책임: 비밀번호 진입 · 패스키 · 세션 조회/강제 종료
  */
 import { useCallback, useEffect, useState } from 'react'
-import { useStack } from '@stackflow/react'
+import { useFlow, useStack } from '@stackflow/react'
 import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 
 import {
@@ -23,12 +23,17 @@ import { showSnackbar } from '../../../shared/utils/showSnackbar'
 import { navigateToRootLogin } from '../../../stackflow/navigateToRootLogin'
 
 export function useSecuritySettingsScreen() {
+  const { push } = useFlow()
   const { activities } = useStack()
   const snackbar = useSnackbarAdapter()
   const [passkeys, setPasskeys] = useState<PasskeyListItem[]>([])
   const [sessions, setSessions] = useState<SessionListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+
+  const openChangePassword = useCallback(() => {
+    push('ChangePassword', {}, { animate: true })
+  }, [push])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -154,6 +159,7 @@ export function useSecuritySettingsScreen() {
     sessions,
     loading,
     busy,
+    openChangePassword,
     handleAddPasskey,
     handleDeletePasskey,
     handleRevokeSession,

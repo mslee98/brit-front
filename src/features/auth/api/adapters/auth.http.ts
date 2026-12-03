@@ -23,10 +23,84 @@ export async function checkLoginIdHttp(loginId: string): Promise<{ available: bo
   )
 }
 
+export async function findLoginIdHttp(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ loginIdMasked: string }> {
+  return httpPost<{ loginIdMasked: string }>(
+    '/v1/auth/find-login-id',
+    payload,
+    undefined,
+    { skipAuth: true },
+  )
+}
+
+export async function verifyRecoveryIdentityHttp(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ verified: true }> {
+  return httpPost<{ verified: true }>(
+    '/v1/auth/recovery/verify-identity',
+    payload,
+    undefined,
+    { skipAuth: true },
+  )
+}
+
+export async function verifyRecoveryPinHttp(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+  pin: string
+}): Promise<{ verified: true }> {
+  return httpPost<{ verified: true }>(
+    '/v1/auth/recovery/verify-pin',
+    payload,
+    undefined,
+    { skipAuth: true },
+  )
+}
+
 export async function checkNicknameHttp(nickname: string): Promise<{ available: boolean }> {
   return httpPost<{ available: boolean }>(
     '/v1/auth/nickname/check',
     { nickname },
+    undefined,
+    { skipAuth: true },
+  )
+}
+
+export async function checkPhoneHttp(phone: string): Promise<{ available: boolean }> {
+  return httpPost<{ available: boolean }>(
+    '/v1/auth/phone/check',
+    { phone },
+    undefined,
+    { skipAuth: true },
+  )
+}
+
+export async function checkResidentNumberHttp(
+  residentRegistrationNumber: string,
+): Promise<{ available: boolean }> {
+  return httpPost<{ available: boolean }>(
+    '/v1/auth/resident-number/check',
+    { residentRegistrationNumber },
+    undefined,
+    { skipAuth: true },
+  )
+}
+
+export async function checkAccountNumberHttp(
+  bankAccountNumber: string,
+): Promise<{ available: boolean }> {
+  return httpPost<{ available: boolean }>(
+    '/v1/auth/account-number/check',
+    { bankAccountNumber },
     undefined,
     { skipAuth: true },
   )
@@ -141,11 +215,50 @@ export async function resubmitRegistrationHttp(
   return httpPatch<ResubmitRegistrationResult>('/v1/auth/registration', payload)
 }
 
+export async function changePasswordHttp(payload: {
+  currentPassword: string
+  newPassword: string
+}): Promise<{ success: true }> {
+  return httpPost<{ success: true }>('/v1/auth/password', payload)
+}
+
+export async function requestBankAccountChangeHttp(payload: {
+  pin: string
+  bankCode: string
+  accountNumber: string
+}): Promise<{
+  id: string
+  status: string
+  bankCode: string
+  accountNumberMasked: string
+}> {
+  return httpPost('/v1/me/bank-accounts', payload)
+}
+
 export async function changeTransactionPinHttp(payload: {
   currentPin: string
   newPin: string
 }): Promise<{ success: true }> {
   return httpPost<{ success: true }>('/v1/auth/pin', payload)
+}
+
+export async function verifyPinResetIdentityHttp(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+}): Promise<{ verified: true }> {
+  return httpPost<{ verified: true }>('/v1/auth/pin/reset/verify-identity', payload)
+}
+
+export async function resetTransactionPinHttp(payload: {
+  phone: string
+  accountNumberLast4: string
+  name: string
+  birthDate: string
+  newPin: string
+}): Promise<{ success: true }> {
+  return httpPost<{ success: true }>('/v1/auth/pin/reset', payload)
 }
 
 export async function recoverAccountHttp(

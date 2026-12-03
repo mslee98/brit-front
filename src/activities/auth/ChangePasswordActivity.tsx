@@ -17,7 +17,15 @@ const ChangePasswordActivity: ActivityComponentType<'ChangePassword'> = () => {
       title="비밀번호 변경"
       bottomCTABehavior="keyboardAdaptive"
       fixedBottom={
-        <BottomActionButton size="large" variant="brandSolid" onClick={screen.handleSubmit}>
+        <BottomActionButton
+          size="large"
+          variant="brandSolid"
+          loading={screen.busy}
+          disabled={screen.busy}
+          onClick={() => {
+            void screen.handleSubmit()
+          }}
+        >
           비밀번호 바꾸기
         </BottomActionButton>
       }

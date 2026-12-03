@@ -1,7 +1,7 @@
 /**
  * useAccountSettingsScreen
  *
- * 나의 Brit 계정 허브. 변경·업체 연결·로그아웃.
+ * 설정 허브: 주제 화면으로 이동 + 로그아웃.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useFlow, useStack } from '@stackflow/react'
@@ -10,8 +10,6 @@ import { getMe, logout, logoutAll } from '../api/auth.api'
 import { clearSession, useAuthStatus } from '../stores/authSession.store'
 import type { AuthMeResult } from '../types/signup'
 import { navigateToRootLogin } from '../../../stackflow/navigateToRootLogin'
-import { resetChangeBankAccountDraft } from './useChangeBankAccountScreen'
-import { resetTransactionPinDraft } from './useTransactionPinScreen'
 
 function getVerificationLabel(me: AuthMeResult): string {
   if (me.status === 'ACTIVE' && me.bankAccount.status === 'ACTIVE') {
@@ -54,35 +52,20 @@ export function useAccountSettingsScreen() {
     }
   }, [isAuthenticated])
 
-  const openChangePassword = useCallback(() => {
-    push('ChangePassword', {}, { animate: true })
-  }, [push])
-
-  const openChangeBankAccount = useCallback(() => {
-    resetChangeBankAccountDraft()
-    push('ChangeBankAccount', { step: 'pin' }, { animate: true })
-  }, [push])
-
-  const openChangePin = useCallback(() => {
-    resetTransactionPinDraft()
-    push('TransactionPin', { mode: 'change', step: 'current' }, { animate: true })
-  }, [push])
-
-  const openResetPin = useCallback(() => {
-    resetTransactionPinDraft()
-    push('TransactionPin', { mode: 'reset', step: 'verify' }, { animate: true })
-  }, [push])
-
   const openSecuritySettings = useCallback(() => {
     push('SecuritySettings', {}, { animate: true })
+  }, [push])
+
+  const openTradeSettings = useCallback(() => {
+    push('TradeSettings', {}, { animate: true })
   }, [push])
 
   const openPartnerLinks = useCallback(() => {
     push('PartnerLinks', {}, { animate: true })
   }, [push])
 
-  const openPartnerLinkApprove = useCallback(() => {
-    push('PartnerLinkApprove', {}, { animate: true })
+  const openNotificationSettings = useCallback(() => {
+    push('NotificationSettings', {}, { animate: true })
   }, [push])
 
   const handleLogoutThisDevice = useCallback(async () => {
@@ -119,13 +102,10 @@ export function useAccountSettingsScreen() {
     nickname: me?.nickname ?? me?.loginId ?? me?.name ?? '',
     loginId: me?.loginId ?? '',
     verificationLabel: me ? getVerificationLabel(me) : '',
-    openChangePassword,
-    openChangeBankAccount,
-    openChangePin,
-    openResetPin,
     openSecuritySettings,
+    openTradeSettings,
     openPartnerLinks,
-    openPartnerLinkApprove,
+    openNotificationSettings,
     handleLogoutThisDevice,
     handleLogoutAllDevices,
   }

@@ -36,8 +36,11 @@ const ChangeBankAccountActivity: ActivityComponentType<'ChangeBankAccount'> = ()
           <BottomActionButton
             size="large"
             variant="brandSolid"
-            disabled={!screen.canSubmit}
-            onClick={screen.handleSubmit}
+            loading={screen.busy}
+            disabled={!screen.canSubmit || screen.busy}
+            onClick={() => {
+              void screen.handleSubmit()
+            }}
           >
             심사 요청하기
           </BottomActionButton>
@@ -50,7 +53,7 @@ const ChangeBankAccountActivity: ActivityComponentType<'ChangeBankAccount'> = ()
           gap="x6"
           onSubmit={(event) => {
             event.preventDefault()
-            screen.handleSubmit()
+            void screen.handleSubmit()
           }}
         >
           <VStack gap="spacingY.betweenText">
@@ -89,7 +92,15 @@ const ChangeBankAccountActivity: ActivityComponentType<'ChangeBankAccount'> = ()
 
   if (screen.step === 'done') {
     return (
-      <ActivityScreenLayout title="계좌 변경" onBack={screen.handleBack}>
+      <ActivityScreenLayout
+        title="계좌 변경"
+        onBack={screen.handleBack}
+        fixedBottom={
+          <BottomActionButton size="large" variant="brandSolid" onClick={screen.handleDoneConfirm}>
+            확인
+          </BottomActionButton>
+        }
+      >
         <VStack px="spacingX.globalGutter" py="x8" gap="x3">
           <Text textStyle="screenTitle" color="fg.neutral">
             심사 대기
