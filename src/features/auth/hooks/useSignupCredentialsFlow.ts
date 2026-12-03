@@ -15,6 +15,7 @@ import {
 import { checkLoginId, checkNickname } from '../api/auth.api'
 import { getSignupDraft, updateSignupDraft } from '../stores/signupDraft.store'
 import { setLoginPassword } from '../stores/signupSecrets.store'
+import { goBack } from '../../../stackflow/navigation'
 import {
   isValidLoginId,
   isValidLoginPassword,
@@ -27,7 +28,7 @@ const DEBOUNCE_MS = 450
 
 export function useSignupCredentialsFlow() {
   const { step = 'loginId' } = useActivityParams<'SignupCredentials'>()
-  const { push, replace, pop } = useFlow()
+  const { push, replace } = useFlow()
   const snackbar = useSnackbarAdapter()
   const exit = useSignupExitGuard()
 
@@ -172,7 +173,7 @@ export function useSignupCredentialsFlow() {
       replace('SignupCredentials', { step: 'loginId' })
       return
     }
-    pop()
+    goBack()
   }
 
   const loginIdHint =

@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, type FormEvent } from 'react'
 import type { ActivityComponentType } from '@stackflow/react'
-import { useStack } from '@stackflow/react'
+import { useActivityParams, useStack } from '@stackflow/react'
 import { IconEyeLine, IconEyeSlashLine } from '@karrotmarket/react-monochrome-icon'
 import { Box, HStack, Text, VStack } from '@seed-design/react'
 import { TextField, TextFieldInput } from 'seed-design/ui/text-field'
@@ -37,6 +37,9 @@ function scrollErrorIntoContent(element: HTMLElement) {
 const LoginActivity: ActivityComponentType<'Login'> = () => {
   const screen = useLoginScreen()
   const { activities } = useStack()
+  const params = useActivityParams<'Login'>()
+  /** 로그아웃·세션 만료 강제 진입 — 이전 인증 화면으로 돌아가지 않음 */
+  const lockBack = params.entry === 'forced'
   const isNextStep = screen.primaryCtaLabel === '다음'
   const loginIdFieldRef = useRef<HTMLDivElement>(null)
   const passwordFieldRef = useRef<HTMLDivElement>(null)
@@ -68,7 +71,12 @@ const LoginActivity: ActivityComponentType<'Login'> = () => {
     <>
       <ActivityScreenLayout
         title={screen.isCompact ? 'BRIT 로그인' : '로그인'}
-        onBack={() => navigateToRootHome(activities.length)}
+        leftAction={lockBack ? 'none' : 'back'}
+        onBack={
+          lockBack
+            ? undefined
+            : () => navigateToRootHome(activities.length)
+        }
         bottomCTABehavior="keyboardAdaptive"
         fixedBottom={
           <VStack gap="x3" width="full">

@@ -5,11 +5,12 @@ import { getMe, getRegistrationStatus, logoutAll, resubmitRegistration } from '.
 import type { Institution } from '../data/institutions'
 import type { RegistrationStatus } from '../types/signup'
 import { clearSession } from '../stores/authSession.store'
+import { goBack } from '../../../stackflow/navigation'
 import { navigateToRootLogin } from '../../../stackflow/navigateToRootLogin'
 
 export function useRegistrationStatusScreen() {
   const { mode = 'wait' } = useActivityParams<'RegistrationStatus'>()
-  const { pop, replace } = useFlow()
+  const { replace } = useFlow()
   const { activities } = useStack()
   const [status, setStatus] = useState<RegistrationStatus>('UNDER_REVIEW')
   const [name, setName] = useState('')
@@ -64,7 +65,7 @@ export function useRegistrationStatusScreen() {
       setStep('account')
       return
     }
-    pop()
+    goBack()
   }
 
   const handleLogout = async () => {

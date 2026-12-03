@@ -1,3 +1,4 @@
+import { getLiveActivities } from './plugins/stackSnapshotPlugin'
 import { actions } from './stackflow'
 
 /**
@@ -8,10 +9,12 @@ import { actions } from './stackflow'
  * @see SignupCompleteActivity — 동일 패턴
  */
 export function navigateToRootHome(
-  activityCount: number,
+  activityCount?: number,
   options?: { animate?: boolean },
 ) {
-  const popCount = Math.max(0, activityCount - 1)
+  const liveCount = getLiveActivities().length
+  const count = Math.max(activityCount ?? 0, liveCount)
+  const popCount = Math.max(0, count - 1)
   if (popCount > 0) {
     actions.pop(popCount, { animate: false })
   }

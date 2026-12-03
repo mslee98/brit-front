@@ -12,13 +12,18 @@ import { logNavigation } from '../navigationLog'
  * - push·replace: 이 플러그인의 onBefore 훅에서 막고 큐에 넣는다.
  * - pop: 막으면 안 된다. 다른 플러그인 훅은 계속 실행되어 history-sync가
  *   history.back()을 예약해 URL만 뒤로 간다. 호출부에서 `runWhenStackIdle`로 미룬다.
+ * - loading 고착 시 STUCK_LOADING_MS 후 강제 idle + flush (헤더 뒤 먹통 완화).
  */
 
 type Task = { key?: string; run: () => void }
 
+/** Seed transitionDuration(300) + 여유 */
+const STUCK_LOADING_MS = 700
+
 let transitioning = false
 let flushing = false
 const queue: Task[] = []
+let stuckTimer: ReturnType<typeof setTimeout> | null = null
 
 export function isStackTransitioning(): boolean {
   return transitioning || queue.length > 0
@@ -41,6 +46,23 @@ export function runWhenStackIdle(run: () => void, key?: string): void {
   queue.push({ key, run })
 }
 
+function clearStuckWatchdog() {
+  if (stuckTimer == null) return
+  clearTimeout(stuckTimer)
+  stuckTimer = null
+}
+
+function armStuckWatchdog() {
+  clearStuckWatchdog()
+  stuckTimer = setTimeout(() => {
+    stuckTimer = null
+    if (!transitioning) return
+    logNavigation('force-idle', { reason: 'stuck-loading' })
+    transitioning = false
+    if (queue.length > 0) queueMicrotask(flush)
+  }, STUCK_LOADING_MS)
+}
+
 function flush() {
   if (transitioning || flushing) return
   const task = queue.shift()
@@ -60,11 +82,17 @@ export function navigationSchedulerPlugin(): StackflowPlugin {
     key: 'plugin-navigation-scheduler',
     onInit({ actions }) {
       transitioning = actions.getStack().globalTransitionState === 'loading'
+      if (transitioning) armStuckWatchdog()
     },
     onChanged({ actions }) {
       const next = actions.getStack().globalTransitionState === 'loading'
       const becameIdle = transitioning && !next
       transitioning = next
+      if (next) {
+        armStuckWatchdog()
+      } else {
+        clearStuckWatchdog()
+      }
       if (becameIdle && queue.length > 0) queueMicrotask(flush)
     },
     onBeforePush({ actionParams, actions: { preventDefault, push } }) {
@@ -80,7 +108,9 @@ export function navigationSchedulerPlugin(): StackflowPlugin {
       runWhenStackIdle(() => replace(actionParams))
     },
     onBeforePop({ actions }) {
-      logNavigation('pop', { from: actions.getStack().activities.find((a) => a.isTop)?.name })
+      logNavigation('pop', {
+        from: actions.getStack().activities.find((a) => a.isTop)?.name,
+      })
     },
   })
 }

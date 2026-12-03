@@ -20,6 +20,7 @@ import { bootstrapServerTrade, getTradeDetail } from '../stores/tradeSession.sto
 import { notify, setTradeRecord } from '../stores/tradeSession.state'
 import { serverResponseToTradeRecord, type TradeRecord } from '../types'
 import { toChatMessage } from '../utils/toChatMessage'
+import { goBack } from '../../../stackflow/navigation'
 import { useDisputeRoomSocket } from './useDisputeRoomSocket'
 
 /**
@@ -28,7 +29,7 @@ import { useDisputeRoomSocket } from './useDisputeRoomSocket'
 export function useDisputeChatScreen() {
   const { isActive } = useActivity()
   const { disputeId } = useActivityParams<'DisputeChat'>()
-  const { pop, replace } = useFlow()
+  const { replace } = useFlow()
   const { activities } = useStack()
   const snackbar = useSnackbarAdapter()
 
@@ -153,12 +154,12 @@ export function useDisputeChatScreen() {
 
       const previous = activities[activities.length - 2]
       if (previous?.name === 'Trade') {
-        pop()
+        goBack()
         return
       }
       replace('Trade', { tradeId }, { animate: true })
     },
-    [activities, pop, replace],
+    [activities, replace],
   )
 
   useDisputeRoomSocket(disputeId, isActive && Boolean(disputeId), {
@@ -243,6 +244,5 @@ export function useDisputeChatScreen() {
     handleSend,
     handleAttachEvidence,
     handleViewTradeResult,
-    handleBack: pop,
   }
 }

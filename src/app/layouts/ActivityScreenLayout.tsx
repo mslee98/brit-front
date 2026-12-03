@@ -25,9 +25,9 @@ interface ActivityScreenLayoutProps {
   /** @default 'back' */
   leftAction?: ActivityAppBarLeftAction
   /**
-   * 전달하면 기본 pop을 막고 이 핸들러만 실행한다.
-   * 이전 step으로 replace하거나, 직접 pop할 때 사용.
-   * 기본 뒤로가기만 필요하면 생략한다 (AppBarBackButton이 pop).
+   * 전달하면 기본 goBack을 막고 이 핸들러만 실행한다.
+   * 이전 step으로 replace하거나, 플로우 이탈 시 goBack()을 부를 때 사용.
+   * 단순 뒤로가기만 필요하면 생략한다 (기본 goBack).
    */
   onBack?: (e: MouseEvent<HTMLButtonElement>) => void
   onClose?: (e: MouseEvent<HTMLButtonElement>) => void
