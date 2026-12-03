@@ -1,8 +1,8 @@
 import {
+  IconHeadsetLine,
   IconMinusLine,
   IconPlusLine,
   IconReceiptLine,
-  IconStoreLine,
 } from '@karrotmarket/react-monochrome-icon'
 import { Box, HStack, Icon, Text, VStack } from '@seed-design/react'
 import type { ReactNode } from 'react'
@@ -11,7 +11,8 @@ import { PressableScale } from '../../../shared/ui/PressableScale'
 import { HOME_COMPACT } from '../constants/homeCompact'
 import { HOME_TYPOGRAPHY } from '../constants/homeTypography'
 
-export type HomeQuickActionId = 'buy' | 'sell' | 'exchange' | 'merchants'
+/** support: 홈「고객센터」(구 사용처). openSupportContact → 안내 시트(FE-B6) */
+export type HomeQuickActionId = 'buy' | 'sell' | 'exchange' | 'support'
 
 interface HomeQuickActionsProps {
   disabledTrade?: boolean
@@ -27,19 +28,19 @@ const PRIMARY_ACTIONS: Array<{
   {
     id: 'buy',
     label: '구매하기',
-    description: 'Coin을 충전해요',
+    description: '상대에게 Coin을 사요',
     icon: <IconPlusLine />,
   },
   {
     id: 'sell',
     label: '판매하기',
-    description: 'Coin을 판매해요',
+    description: '보유 Coin을 팔아요',
     icon: <IconMinusLine />,
   },
 ]
 
 const SECONDARY_ACTIONS: Array<{
-  id: Extract<HomeQuickActionId, 'exchange' | 'merchants'>
+  id: Extract<HomeQuickActionId, 'exchange' | 'support'>
   label: string
   description: string
   icon: ReactNode
@@ -47,14 +48,14 @@ const SECONDARY_ACTIONS: Array<{
   {
     id: 'exchange',
     label: '거래소',
-    description: '시세를 확인해요',
+    description: '올라온 매도를 봐요',
     icon: <IconReceiptLine />,
   },
   {
-    id: 'merchants',
-    label: '사용처',
-    description: 'Coin으로 결제해요',
-    icon: <IconStoreLine />,
+    id: 'support',
+    label: '고객센터',
+    description: '문의·도움을 받아요',
+    icon: <IconHeadsetLine />,
   },
 ]
 

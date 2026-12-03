@@ -1,4 +1,4 @@
-import { useActivityParams, useFlow } from '@stackflow/react'
+import { useActivity, useActivityParams, useFlow } from '@stackflow/react'
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { useBooleanState } from 'react-simplikit'
 import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
@@ -18,15 +18,13 @@ import {
   createSellOrder,
   shouldUseOrdersHttpApi,
 } from '../../orders/api/orders.api'
-import {
-  blocksNewTradeCompose,
-  createTradeOrder,
-  isSplitGroupInProgress,
-} from '../stores/tradeSession.store'
+import { createTradeOrder } from '../stores/tradeSession.store'
 import { getSellFlowState } from '../stores/sellFlow.store'
-import { useActiveSplitGroup } from './useActiveSplitGroup'
 import { refreshCurrentSellFlow } from './useCurrentSellFlow'
-import { useActiveTrade } from './useActiveTrade'
+import {
+  NEW_TRADE_BLOCKED_MESSAGE,
+  useNewTradeBlocked,
+} from './useNewTradeBlocked'
 import { useTradeInputState } from './useTradeInputState'
 
 /**
@@ -34,12 +32,12 @@ import { useTradeInputState } from './useTradeInputState'
  * Nest API가 있으면 실주문·매칭, 없으면 mock 세션을 사용합니다.
  */
 export function useTradeComposeScreen() {
+  const { isActive } = useActivity()
   const { side: initialSide } = useActivityParams<'TradeCompose'>()
   const { replace } = useFlow()
   const { requireAuth, authRequiredDialog } = useRequireAuth('trade')
   const snackbar = useSnackbarAdapter()
-  const activeTrade = useActiveTrade()
-  const splitGroup = useActiveSplitGroup()
+  const { hasBlockingTrade } = useNewTradeBlocked(isActive)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const idempotencyKeyRef = useRef<string | null>(null)
 
@@ -56,18 +54,13 @@ export function useTradeComposeScreen() {
 
   const [confirmOpen, openConfirm, closeConfirm] = useBooleanState(false)
 
-  const hasBlockingTrade = useHttp
-    ? false
-    : isSplitGroupInProgress() ||
-      (activeTrade !== null && blocksNewTradeCompose(activeTrade) && !splitGroup)
-
   const handleSubmit = () => {
-    if (
-      tradeInput.isSubmitDisabled ||
-      !tradeInput.amountKrw ||
-      hasBlockingTrade ||
-      isSubmitting
-    ) {
+    if (isSubmitting) return
+    if (hasBlockingTrade) {
+      showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+      return
+    }
+    if (tradeInput.isSubmitDisabled || !tradeInput.amountKrw) {
       return
     }
 
@@ -82,7 +75,13 @@ export function useTradeComposeScreen() {
   }, [])
 
   const handleConfirmTrade = useCallback(async () => {
-    if (tradeInput.isSubmitDisabled || !tradeInput.amountKrw || isSubmitting) return
+    if (isSubmitting) return
+    if (hasBlockingTrade) {
+      showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+      closeConfirm()
+      return
+    }
+    if (tradeInput.isSubmitDisabled || !tradeInput.amountKrw) return
 
     if (!useHttp) {
       const result = await createTradeOrder({
@@ -187,6 +186,7 @@ export function useTradeComposeScreen() {
     }
   }, [
     closeConfirm,
+    hasBlockingTrade,
     isSubmitting,
     refreshWalletFromApi,
     replace,

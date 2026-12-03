@@ -7,8 +7,8 @@ export const MARKET_SUMMARY_AVAILABLE = '거래 가능한 판매글'
 export const MARKET_SUMMARY_VALUE = (count: number, coinLabel: string) =>
   `${count.toLocaleString('ko-KR')}건 · ${coinLabel}`
 
-export const MARKET_MODE_BUY = 'Coin 구매하기'
-export const MARKET_MODE_SELL = 'Coin 판매하기'
+/** 거래소 browse와 별도 — 판매 등록 진입 (FE-B2) */
+export const MARKET_SELL_ENTRY_CTA = 'Coin 판매하기'
 
 /** 정렬 기준이 드러나는 이름 — 이전 거래 상대 > 완료 거래 수 > 완료율 (sortMarketItems) */
 export const MARKET_SORT_RECOMMENDED = '거래 이력순'

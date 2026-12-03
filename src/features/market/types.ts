@@ -45,8 +45,6 @@ export interface MarketListing {
   remainingCoinAmount: number
 }
 
-export type MarketMode = 'buy' | 'sell'
-
 export type MarketSortId =
   | 'recommended'
   | 'amountAsc'

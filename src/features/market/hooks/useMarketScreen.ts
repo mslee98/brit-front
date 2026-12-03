@@ -8,6 +8,10 @@ import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 import { ApiError } from '../../../shared/api/errors'
 import { showSnackbar } from '../../../shared/utils/showSnackbar'
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth'
+import {
+  NEW_TRADE_BLOCKED_MESSAGE,
+  useNewTradeBlocked,
+} from '../../trade/hooks/useNewTradeBlocked'
 import { useOpenSellEntry } from '../../trade/hooks/useOpenSellEntry'
 import {
   createIdempotencyKey,
@@ -22,7 +26,6 @@ import {
 import { MARKET_APPLY_SUCCESS, MARKET_LOAD_ERROR } from '../copy'
 import type {
   MarketListing,
-  MarketMode,
   MarketSellOrderItemDto,
   MarketSortId,
   MarketSummaryDto,
@@ -30,9 +33,11 @@ import type {
 import { sortMarketItems } from '../utils/sortMarketItems'
 
 export function useMarketScreen() {
+  const { isActive } = useActivity()
   const { push, replace } = useFlow()
   const snackbar = useSnackbarAdapter()
   const { requireAuth, authRequiredDialog } = useRequireAuth('trade')
+  const { hasBlockingTrade } = useNewTradeBlocked(isActive)
   const useHttp = shouldUseMarketHttpApi() && shouldUseOrdersHttpApi()
   /** ScrollFog 스크롤 컨테이너 — 요약 카드 「판매글」탭 시 목록 상단으로 */
   const listScrollRef = useRef<HTMLDivElement | null>(null)
@@ -45,7 +50,6 @@ export function useMarketScreen() {
   const [selected, setSelected] = useState<MarketListing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [isApplying, setIsApplying] = useState(false)
-  const [mode, setMode] = useState<MarketMode>('buy')
   const [sort, setSort] = useState<MarketSortId>('recommended')
 
   const sortedItems = useMemo(() => sortMarketItems(items, sort), [items, sort])
@@ -78,7 +82,6 @@ export function useMarketScreen() {
   }, [load])
 
   // 대기·주문 화면에서 pop으로 돌아오면 잔량·예약이 바뀌었을 수 있다.
-  const { isActive } = useActivity()
   const wasActiveRef = useRef(isActive)
   useEffect(() => {
     if (isActive && !wasActiveRef.current) void load({ silent: true })
@@ -87,16 +90,9 @@ export function useMarketScreen() {
 
   const openSellEntry = useOpenSellEntry()
 
-  const handleModeChange = useCallback(
-    (next: MarketMode) => {
-      if (next === 'sell') {
-        requireAuth(openSellEntry)
-        return
-      }
-      setMode('buy')
-    },
-    [openSellEntry, requireAuth],
-  )
+  const handleSellEntry = useCallback(() => {
+    requireAuth(openSellEntry)
+  }, [openSellEntry, requireAuth])
 
   const handleSelect = useCallback(
     (sellOrderId: string) => {
@@ -206,9 +202,13 @@ export function useMarketScreen() {
 
   const handleAutoFind = useCallback(() => {
     requireAuth(() => {
+      if (hasBlockingTrade) {
+        showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+        return
+      }
       push('TradeCompose', { side: 'BUY' }, { animate: true })
     })
-  }, [push, requireAuth])
+  }, [hasBlockingTrade, push, requireAuth, snackbar])
 
   const handleScrollToList = useCallback(() => {
     listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
@@ -227,12 +227,11 @@ export function useMarketScreen() {
     selected,
     sheetOpen,
     isApplying,
-    mode,
     sort,
     listScrollRef,
     authRequiredDialog,
     setSort,
-    handleModeChange,
+    handleSellEntry,
     handleSelect,
     handleSheetOpenChange,
     handleConfirmApply,

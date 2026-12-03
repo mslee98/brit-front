@@ -2,6 +2,7 @@ import { useActivity, useFlow } from '@stackflow/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useAuthRequiredPrompt } from '../../auth/hooks/useAuthRequiredPrompt'
+import { openSupportContact } from '../../support/openSupportContact'
 import { resetSignupDraft } from '../../auth/stores/signupDraft.store'
 import { resetSignupSecrets } from '../../auth/stores/signupSecrets.store'
 import { clearAttention } from '../../notifications/hooks/useNotifications'
@@ -10,7 +11,7 @@ import { useAmountReplay } from '../../../shared/hooks/useAmountReplay'
 import { shouldUseOrdersHttpApi } from '../../orders/api/orders.api'
 import { shouldUseTradesHttpApi } from '../../trade/api/trades.api'
 import { useActiveSplitGroup } from '../../trade/hooks/useActiveSplitGroup'
-import { useActiveTrade } from '../../trade/hooks/useActiveTrade'
+import { useNewTradeBlocked } from '../../trade/hooks/useNewTradeBlocked'
 import { useOpenSellEntry } from '../../trade/hooks/useOpenSellEntry'
 import { useMatchingSession } from '../../trade/matching/hooks/useMatchingSession'
 import {
@@ -23,7 +24,7 @@ import {
   isTerminalStatus,
   setActiveTrade,
 } from '../../trade/stores/tradeSession.store'
-import type { TradeRecord, TradeSide } from '../../trade/types'
+import type { TradeSide } from '../../trade/types'
 import { openDisputeChatById } from '../../trade/utils/openDisputeChat'
 import { consumePendingBalanceReplay } from '../stores/homeWallet.store'
 import type { HomeQuickActionId } from '../components/HomeQuickActions'
@@ -32,8 +33,6 @@ import {
   buildHomeTradeLists,
   type HomeTradeListItem,
 } from '../utils/buildHomeTradeLists'
-import { useHomeActiveTrades } from './useHomeActiveTrades'
-import { useHomeProgressOrders } from './useHomeProgressOrders'
 import { useHomeViewModel } from './useHomeViewModel'
 
 /**
@@ -44,41 +43,24 @@ import { useHomeViewModel } from './useHomeViewModel'
  */
 export function useHomeScreen() {
   const { isActive } = useActivity()
-  const { push, replace } = useFlow()
+  const { push } = useFlow()
   const { promptAuth, authRequiredDialog } = useAuthRequiredPrompt({
     onNavigateToLogin: () => push('Login', {}),
   })
   const viewModel = useHomeViewModel()
-  const progressOrders = useHomeProgressOrders(isActive)
-  const activeTradesQuery = useHomeActiveTrades(isActive)
-  const localActiveTrade = useActiveTrade()
+  const {
+    hasBlockingTrade,
+    progressOrders,
+    activeTrades,
+    activeTradesQuery,
+    localActiveTrade,
+  } = useNewTradeBlocked(isActive)
   const matchingSession = useMatchingSession()
   const splitGroup = useActiveSplitGroup()
   const { replayKey: balanceReplayKey, triggerReplay: triggerBalanceReplay } = useAmountReplay()
   const [balanceStartCoin, setBalanceStartCoin] = useState(0)
 
   const useHttpApi = shouldUseOrdersHttpApi() || shouldUseTradesHttpApi()
-
-  const activeTrades = useMemo(() => {
-    const byId = new Map<string, TradeRecord>()
-
-    for (const trade of activeTradesQuery.trades) {
-      byId.set(trade.id, trade)
-    }
-
-    if (
-      localActiveTrade &&
-      !isTerminalStatus(localActiveTrade.status) &&
-      !isDisputeTrade(localActiveTrade.status) &&
-      (isActionableInProgressTrade(localActiveTrade.status) ||
-        isPaymentTimeoutTrade(localActiveTrade.status)) &&
-      !byId.has(localActiveTrade.id)
-    ) {
-      byId.set(localActiveTrade.id, localActiveTrade)
-    }
-
-    return [...byId.values()]
-  }, [activeTradesQuery.trades, localActiveTrade])
 
   // 서버에 없거나 DISPUTED/terminal인 local activeTrade는 제거
   useEffect(() => {
@@ -104,11 +86,6 @@ export function useHomeScreen() {
       setActiveTrade(serverTrade)
     }
   }, [activeTradesQuery.isLoading, activeTradesQuery.trades, localActiveTrade, useHttpApi])
-
-  const hasBlockingTrade =
-    progressOrders.hasActiveProgressOrders ||
-    activeTrades.some((trade) => blocksNewTradeCompose(trade)) ||
-    isSplitGroupInProgress()
 
   const skipSellOrders =
     progressOrders.skipSellOrders ||
@@ -215,11 +192,12 @@ export function useHomeScreen() {
         }, 'trade')
         return
       }
-      promptAuth(() => {
-        replace('My', {}, { animate: true })
-      }, 'profile')
+      // 고객센터(구 사용처). URL 없으면 안내 시트(FE-B6)
+      if (id === 'support') {
+        openSupportContact({ source: 'home' })
+      }
     },
-    [navigateCompose, openSellEntry, promptAuth, push, replace],
+    [navigateCompose, openSellEntry, promptAuth, push],
   )
 
   const handleTradeListItemClick = useCallback(

@@ -28,6 +28,11 @@ interface SellFlowState {
   sheetReopenNonce: number
   /** 사용자가 닫은 구매 요청. 같은 요청은 다시 열기 전까지 시트를 띄우지 않는다 */
   dismissedRequestId: string | null
+  /**
+   * SellOrderDetail 등에서 「응답하기」로 연 경우 true.
+   * 자동 시트가 억제된 화면에서도 Host가 시트를 연다.
+   */
+  sheetExplicitOpen: boolean
 }
 
 const listeners = new Set<Listener>()
@@ -40,6 +45,7 @@ let state: SellFlowState = {
   isActing: false,
   sheetReopenNonce: 0,
   dismissedRequestId: null,
+  sheetExplicitOpen: false,
 }
 
 function notify() {
@@ -86,6 +92,7 @@ export function setSellFlowSnapshot(input: {
   pendingRequest: TradeRequestDto | null
   hasSellerActiveTrade?: boolean
 }) {
+  const pendingChanged = state.pendingRequest?.id !== input.pendingRequest?.id
   setState({
     sellOrder: input.sellOrder,
     pendingRequest: input.pendingRequest,
@@ -93,6 +100,7 @@ export function setSellFlowSnapshot(input: {
       ? { hasSellerActiveTrade: input.hasSellerActiveTrade }
       : {}),
     isLoading: false,
+    ...(pendingChanged ? { sheetExplicitOpen: false } : {}),
   })
 }
 
@@ -116,24 +124,29 @@ export function clearSellFlow() {
     hasSellerActiveTrade: false,
     isLoading: false,
     isActing: false,
+    sheetExplicitOpen: false,
   })
 }
 
 export function clearSellFlowPending() {
-  setState({ pendingRequest: null })
+  setState({ pendingRequest: null, sheetExplicitOpen: false })
 }
 
-/** 홈 등에서 PurchaseRequestSheet 재오픈 */
+/** 홈·SellOrderDetail 등에서 PurchaseRequestSheet 재오픈 */
 export function openPurchaseRequestSheet() {
   if (!state.pendingRequest?.buyer) return
-  setState({ sheetReopenNonce: state.sheetReopenNonce + 1, dismissedRequestId: null })
+  setState({
+    sheetReopenNonce: state.sheetReopenNonce + 1,
+    dismissedRequestId: null,
+    sheetExplicitOpen: true,
+  })
 }
 
 /** 결정을 미루고 시트만 닫는다. 요청은 유지되고 만료 시간이 지나면 서버가 정리한다 */
 export function dismissPurchaseRequestSheet() {
   const requestId = state.pendingRequest?.id
   if (!requestId) return
-  setState({ dismissedRequestId: requestId })
+  setState({ dismissedRequestId: requestId, sheetExplicitOpen: false })
 }
 
 export function useSellFlowState(): SellFlowState {

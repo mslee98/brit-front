@@ -10,7 +10,7 @@ import { PrefixIcon, ScrollFog, Text, VStack } from '@seed-design/react'
 import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
 import { MarketApplyBottomSheet } from '../features/market/components/MarketApplyBottomSheet'
 import { MarketHero } from '../features/market/components/MarketHero'
-import { MarketModeChips } from '../features/market/components/MarketModeChips'
+import { MarketSellEntryButton } from '../features/market/components/MarketSellEntryButton'
 import { MarketSellOrderList } from '../features/market/components/MarketSellOrderList'
 import { MarketSortChips } from '../features/market/components/MarketSortChips'
 import { MarketSummaryCard } from '../features/market/components/MarketSummaryCard'
@@ -87,10 +87,7 @@ const MarketActivity: ActivityComponentType<'Market'> = () => {
                     />
                   ) : null}
 
-                  <MarketModeChips
-                    value={screen.mode}
-                    onChange={screen.handleModeChange}
-                  />
+                  <MarketSellEntryButton onClick={screen.handleSellEntry} />
 
                   <MarketSortChips value={screen.sort} onChange={screen.setSort} />
                 </VStack>

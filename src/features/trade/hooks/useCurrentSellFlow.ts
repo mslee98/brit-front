@@ -129,6 +129,7 @@ export interface CurrentSellFlow {
   isActing: boolean
   sheetReopenNonce: number
   dismissedRequestId: string | null
+  sheetExplicitOpen: boolean
   refresh: () => Promise<void>
 }
 
@@ -257,6 +258,7 @@ export function useCurrentSellFlow(options?: { poll?: boolean }): CurrentSellFlo
     isActing: flow.isActing,
     sheetReopenNonce: flow.sheetReopenNonce,
     dismissedRequestId: flow.dismissedRequestId,
+    sheetExplicitOpen: flow.sheetExplicitOpen,
     refresh,
   }
 }

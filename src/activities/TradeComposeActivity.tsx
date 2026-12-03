@@ -12,6 +12,7 @@ import { TradeComposeInput } from '../features/trade/components/TradeComposeInpu
 import { TradeConfirmAlertDialog } from '../features/trade/components/TradeConfirmAlertDialog'
 import { TRADE_COMPOSE_COPY } from '../features/trade/constants/tradeCompose'
 import { TRADE_COMPOSE_TYPOGRAPHY } from '../features/trade/constants/tradeComposeTypography'
+import { NEW_TRADE_BLOCKED_MESSAGE } from '../features/trade/hooks/useNewTradeBlocked'
 import { useTradeComposeScreen } from '../features/trade/hooks/useTradeComposeScreen'
 import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
@@ -43,7 +44,7 @@ const TradeComposeActivity: ActivityComponentType<'TradeCompose'> = () => {
         <VStack px="spacingX.globalGutter" pt="x4" pb="x2" gap="x5">
           {screen.hasBlockingTrade && (
             <Text textStyle={TRADE_COMPOSE_TYPOGRAPHY.notice} color="fg.neutralMuted">
-              진행 중인 거래가 끝나면 새 거래를 시작할 수 있어요.
+              {NEW_TRADE_BLOCKED_MESSAGE}
             </Text>
           )}
           <TradeComposeInput
