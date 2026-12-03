@@ -135,7 +135,7 @@
 | TX-3 | history P2P 필터 | `[x]` | API | 통합 API의 `type`/`status` 필터로 대체. `coins/history`는 원장 조회용으로 유지 | — |
 | TX-4 | FE mock 제거 | `[x]` | FE | API 연동 + 로딩/오류/빈 상태·더 보기. mock은 `VITE_USE_MOCK`에서만 | — |
 | TX-5 | 상세 보조 필드 | `[x]` | API/FE | 상대(마스킹)·은행/계좌(마스킹)·포인트·환율·진행 기록 `timeline` | — |
-| TX-6 | 문의하기 | `[ ]` | FE | 상세 CTA → CS 헬퍼 미배선 | **FE-B7** (`openSupportContact`). 가이드·채팅은 [`support.md`](../domains/support.md) |
+| TX-6 | 문의하기 | `[x]` | FE | **FE-B7** — 상세 CTA → `openSupportContact({ tradeId })` (안내 시트/URL) | 실채팅은 [`support.md`](../domains/support.md) FE-CS-3 |
 | TX-7 | 화면 실검증 | `[~]` | FE | 2026-11-07 브라우저: 10·11월 데이터, 취소 행 취소선, 유형 칩, 목록↔달력, 날짜 선택→그 날 목록·해제, 상세 진행 기록, 분석, 월 화살표 | 「더 보기」는 한 달 30건 넘는 데이터가 없어 화면 미확인(API 2페이지는 확인). 충전·환전 행은 데이터 없음 |
 
 관련: `features/transactions/`, `docs/domains/transactions.md`, `brit-api/docs/p0/p0-transactions.md`
@@ -230,7 +230,7 @@ SoT: [`brit-api/docs/p0/security-money-flow-hardening.md`](../../../brit-api/doc
 | QA-2 | FE prettier 설정 없음 | `[ ]` | FE | `.prettierrc` 없음 → 기본값(큰따옴표·세미콜론)과 실제 스타일이 달라 `prettier --check`가 무의미 | 현재 스타일(작은따옴표·세미콜론 없음)로 설정 추가 후 포맷 기준 확정 |
 | QA-3 | API prettier 불일치 | `[ ]` | API | 113개 파일 `prettier/prettier` 316건 (`trade.service`·`matching.service`·`notification.service` 등 큰 파일) | 기능 변경과 섞지 않고 포맷 전용 커밋으로 일괄 정리 |
 | QA-4 | API eslint 타입 규칙 | `[ ]` | API | `require-await` 132, `no-unsafe-*` 60, `no-unsafe-enum-comparison` 12, `no-unused-vars` 11, `no-unnecessary-type-assertion` 10, `no-base-to-string` 8 | 규칙별로 나눠 정리. `require-await`는 규칙 완화 여부부터 결정 |
-| QA-5 | API spec 타입 오류 | `[ ]` | API | jest는 184건 통과하지만 `tsc --noEmit`에서 spec 5개 파일 18건 실패: `coin.service.spec` 9, `partner-exchange.service.spec` 4, `notification-outbox.worker.spec` 3, `orders.service.spec` 1, `trade.service.spec` 1 | 저장소 mock 타입 정리, `MatchingPolicyEntity.tradeRequestTimeoutSeconds` 등 누락 필드 보강 |
+| QA-5 | API spec 타입 오류 | `[ ]` | API | jest는 184건 통과하지만 `tsc --noEmit`에서 spec 5개 파일 19건 실패 (2026-12-03 재확인): `coin.service.spec` 9, `partner-exchange.service.spec` 5, `notification-outbox.worker.spec` 3, `orders.service.spec` 1, `trade.service.spec` 1 | 저장소 mock 타입 정리, `MatchingPolicyEntity.tradeRequestTimeoutSeconds` 등 누락 필드 보강 |
 | QA-6 | history-sync 내부 형식 의존 | `[~]` | FE | `backGuard`가 `@stackflow/plugin-history-sync` 1.11.x의 history state 형식을 직접 읽음 (코드·`docs/stackflow/README.md`에 메모) | 업그레이드 시 형식 재확인 또는 버전 고정 |
 | QA-7 | Stackflow 플러그인 정리 | `[ ]` | FE | `navigationSchedulerPlugin`과 `stackSnapshotPlugin`이 비슷한 전환 상태를 각각 추적 | 동작 검증 후 합칠지 결정 (선택) |
 | QA-8 | SEED 메이저 업그레이드 | `[ ]` | FE | 설치 `react` 1.2.12 · `css` 1.2.14 · `stackflow` 1.1.25 / 최신(2026-11-05) `react`·`css` 3.2.0 · `stackflow` 2.1.0. 사용 범위: `@seed-design/react` 152파일, snippet(`seed-design/ui` 30개) 128파일, `.seed-*` 클래스 덮어쓰기 CSS 6파일, `toss-theme.css` 토큰 21개 | 기능 작업과 분리한 브랜치에서: 패키지 → snippet 재설치(직접 고친 부분 병합) → `Badge` snippet 전환(13파일)·`Chip.Root`→`Chip.Button` → `bg.layer-fill` 등 제거 토큰 교체 → BottomSheet 자동 포커스·AppScreen 포커스 변경 실검증. 이후 직접 만든 `shared/ui/WheelPicker`(거래내역 월 선택)를 SEED `WheelPicker`(2.2+)로 바꿀지 검토 |
@@ -272,6 +272,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
+소비자 FE-B1~B7 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
@@ -284,20 +285,19 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ### 트랙 B — 소비자 FE 작은 블록 (권장: 한 세션 = 한 블록)
 
-SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B7**.
+SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B8**.
 
 | 순위 | ID | 작업 | 백로그 |
 |------|-----|------|--------|
-| — | ~~FE-B1~~ … ~~FE-B6~~ | … · CS 안내 시트 | 2026-12 완료 |
-| 1 | **FE-B7** | 거래 상세 문의하기 | TX-6 |
-| 2 | **FE-B8** | canTrade / 환전 권한 UI | MC-7 |
-| 3 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
-| 4 | **FE-B10** | 거래소 금액 필터 | EX-4 |
-| 5 | **FE-B11** | 거래소 더 보기 | EX-4 |
-| 6 | **FE-B12** | SellOrderRow 정리 | — |
-| 7 | **FE-B13** | UserSummary 수렴 | — |
+| — | ~~FE-B1~~ … ~~FE-B7~~ · ~~FE-CS-MVP~~ | … · CS 안내 시트 · 문의하기 · 고객센터 허브/가이드 | 2026-12 완료 |
+| 1 | **FE-B8** | canTrade / 환전 권한 UI | MC-7 |
+| 2 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
+| 3 | **FE-B10** | 거래소 금액 필터 | EX-4 |
+| 4 | **FE-B11** | 거래소 더 보기 | EX-4 |
+| 5 | **FE-B12** | SellOrderRow 정리 | — |
+| 6 | **FE-B13** | UserSummary 수렴 | — |
 
-트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B7**부터.
+트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B8**부터.
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
@@ -315,8 +315,7 @@ OT-2 Split Compose↔HTTP · D23 · features/merchant 앱 내 CHARGE
 NT-4 SSE Redis · MC-P3 D13 · N4b 2차(SellOrder.tradeId→내역)
 NT-2 스와이프 보관 (SEED 부재로 보류)
 AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
-고객센터 MVP: 허브+가이드 엔진+login/PIN 트리 (FE-CS-MVP) — support.md §0
-고객센터 후속: 실채팅·Admin Conversation·하단 탭·나머지 트리
+고객센터 후속: 나머지 트리(FE-CS-2) · 실채팅·Admin Conversation · 하단 탭 — support.md §7
 ```
 
 ### 새 에이전트 핸드오프 메모
@@ -325,7 +324,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B7** → **FE-CS-MVP** (`support.md` §0).
+5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B8** (고객센터 MVP 완료 — `support.md` §0).
 
 ---
 

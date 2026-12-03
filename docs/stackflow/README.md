@@ -117,6 +117,8 @@ flowchart LR
 | `NotificationSettings` | `/my/notifications` | 알림 수신 설정 |
 | `NotificationCenter` | `/notifications` | — |
 | `AccountRecovery` | `/auth/recovery` | `step?: AccountRecoveryStep` |
+| `Support` | `/support` | — 고객센터 허브 (게스트 허용) |
+| `SupportGuide` | `/support/:topic` | `topic: SupportTopicId` — 챗봇형 가이드. 선택 경로는 local state (`replace` 없음) |
 | `SmsSchemePoc` | `/poc/sms` | — (DEV 전용) |
 | `NotFound` | `/404` | — |
 
@@ -233,7 +235,7 @@ Seed 전환은 최상단 Activity의 `transitionState` 변화로 인라인 trans
 Consumer UX: **진입 직후** 전면 BottomSheet 금지. 거래 맥락 내 시트만.
 
 **App Root 전역 시트** (`GlobalSheetHost`, `SupportContactSheetHost`)는 Activity 밖에 마운트된다. `useActivityZIndexBase`는 Activity 안에서만 의미가 있으므로 `GLOBAL_SHEET_LAYER_INDEX`(`shared/constants/app-layout.ts`)를 쓴다.  
-고객센터 진입은 `openSupportContact({ source })` 하나로 모은다 — `VITE_SUPPORT_CONTACT_URL`이 있으면 외부 링크, 없으면 안내 시트. 정책: [support.md](../domains/support.md)
+고객센터 화면은 `push('Support')`(홈·My). 상담 연결은 `openSupportContact({ source })` 하나로 모은다 — `VITE_SUPPORT_CONTACT_URL`이 있으면 외부 링크, 없으면 안내 시트. 정책: [support.md](../domains/support.md)
 
 ## Activity 작성 패턴 (권장)
 
