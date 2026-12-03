@@ -82,7 +82,7 @@
 | MC-4 | 홈 「사용처」→ 재정의 | `[x]` | FE | 홈=고객센터. 연결=**My·설정 → PartnerLinks**(FE-B4: 숏컷·카피·빈 CTA) | 앱 내 CHARGE·홈 사용처 복귀 금지 |
 | MC-5 | 업체 SDK + 설치 가이드 | `[x]` | DOC/Sample | `@brit/sdk` ESM+IIFE · 샘플 · README · **§6.5 최종 DX 문서(D25)** | 패키지를 `openCharge`/`openRedeem`로 수렴 · npm/CDN 게시는 후속 |
 | MC-6 | 업체 파트너 페이지 | `[~]` | FE | `brit-partner` 대시보드·수수료·전환·연동 키·`setup` | Production 발급 요청 등 |
-| MC-7 | `canUsePartnerExchange` | `[~]` | FE/API | 타입·목 필드만 | UI 가드 **FE-B8**. 실권한 API와 맞춤 |
+| MC-7 | `canUsePartnerExchange` | `[x]` | FE/API | `getMe` 권한 = 주문 가드 · FE-B8 UI 가드 (2026-12) | — |
 | MC-P0 | MVP 직후 보완 블록 문서화 | `[x]` | DOC | 본 표·`merchant.md` §18 | — |
 | MC-P1 | 전환 안전성 | `[x]` | API | ACTIVE 재검사 + 멱등 user/link 일치 | — |
 | MC-P2 | 온보딩 readiness | `[x]` | API/Admin/Partner | dashboard `setup` | — |
@@ -271,7 +271,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ```text
 0. ~~저장소 정리~~  ~~brit-admin 미커밋 코드 커밋~~ · ~~로그인 상태로 B7 「문의하기」 확인~~ · (선택) 미푸시 커밋 재정렬
-1. FE-B8 → FE-B9    권한·잔액 표시 정합 (트랙 B)
+1. ~~FE-B8~~ → FE-B9    ~~권한 UI~~ · 잔액 표시 정합 (트랙 B)
 2. FE-CS-2          나머지 가이드 트리 5개 + 딥링크 확장 (support.md §7)
 3. FE-B10 → FE-B11  거래소 필터·더 보기
 4. FE-B12 → FE-B13  재사용 정리
@@ -290,7 +290,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
-소비자 FE-B1~B7 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
+소비자 FE-B1~B8 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
@@ -303,19 +303,18 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ### 트랙 B — 소비자 FE 작은 블록 (권장: 한 세션 = 한 블록)
 
-SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B8**.
+SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B9**.
 
 | 순위 | ID | 작업 | 백로그 |
 |------|-----|------|--------|
-| — | ~~FE-B1~~ … ~~FE-B7~~ · ~~FE-CS-MVP~~ | … · CS 안내 시트 · 문의하기 · 고객센터 허브/가이드 | 2026-12 완료 |
-| 1 | **FE-B8** | canTrade / 환전 권한 UI | MC-7 |
-| 2 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
-| 3 | **FE-B10** | 거래소 금액 필터 | EX-4 |
-| 4 | **FE-B11** | 거래소 더 보기 | EX-4 |
-| 5 | **FE-B12** | SellOrderRow 정리 | — |
-| 6 | **FE-B13** | UserSummary 수렴 | — |
+| — | ~~FE-B1~~ … ~~FE-B8~~ · ~~FE-CS-MVP~~ | … · 권한 UI · CS 허브/가이드 | 2026-12 완료 |
+| 1 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
+| 2 | **FE-B10** | 거래소 금액 필터 | EX-4 |
+| 3 | **FE-B11** | 거래소 더 보기 | EX-4 |
+| 4 | **FE-B12** | SellOrderRow 정리 | — |
+| 5 | **FE-B13** | UserSummary 수렴 | — |
 
-트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B8**부터.
+트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B9**부터.
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
@@ -342,7 +341,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B8** (고객센터 MVP 완료 — `support.md` §0).
+5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B9** (FE-B8 권한 UI 완료).
 
 ---
 

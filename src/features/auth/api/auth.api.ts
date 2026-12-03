@@ -84,6 +84,7 @@ import {
   revokeOtherSessionsSupabase,
   revokeSessionSupabase,
 } from './adapters/auth.supabase'
+import { setMePermissions } from '../stores/mePermissions.store'
 import type {
   AuthMeResult,
   LoginResult,
@@ -230,8 +231,14 @@ export async function logoutAll(): Promise<void> {
 }
 
 export async function getMe(): Promise<AuthMeResult> {
-  if (shouldUseHttpApi()) return getMeHttp()
+  const me = shouldUseHttpApi() ? await getMeHttp() : await getMeMock()
+  setMePermissions(me.permissions)
+  return me
+}
+
+async function getMeMock(): Promise<AuthMeResult> {
   const session = await loginWithPasswordMock({ loginId: 'mock', password: 'mock' })
+  const canTrade = import.meta.env.VITE_MOCK_CAN_TRADE !== 'false'
   return {
     id: session.user.id,
     loginId: session.user.loginId,
@@ -239,7 +246,7 @@ export async function getMe(): Promise<AuthMeResult> {
     nickname: session.user.nickname,
     status: 'ACTIVE',
     bankAccount: { status: 'ACTIVE' },
-    permissions: { canTrade: true, canUsePartnerExchange: true },
+    permissions: { canTrade, canUsePartnerExchange: canTrade },
     nextAction: 'NONE',
   }
 }

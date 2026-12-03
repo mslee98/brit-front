@@ -12,14 +12,13 @@ import { TradeComposeInput } from '../features/trade/components/TradeComposeInpu
 import { TradeConfirmAlertDialog } from '../features/trade/components/TradeConfirmAlertDialog'
 import { TRADE_COMPOSE_COPY } from '../features/trade/constants/tradeCompose'
 import { TRADE_COMPOSE_TYPOGRAPHY } from '../features/trade/constants/tradeComposeTypography'
-import { NEW_TRADE_BLOCKED_MESSAGE } from '../features/trade/hooks/useNewTradeBlocked'
 import { useTradeComposeScreen } from '../features/trade/hooks/useTradeComposeScreen'
 import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
 const TradeComposeActivity: ActivityComponentType<'TradeCompose'> = () => {
   const screen = useTradeComposeScreen()
   const isSubmitDisabled =
-    screen.tradeInput.isSubmitDisabled || screen.hasBlockingTrade
+    screen.tradeInput.isSubmitDisabled || screen.isNewTradeBlocked
   const copy = TRADE_COMPOSE_COPY[screen.tradeInput.side]
 
   return (
@@ -42,9 +41,9 @@ const TradeComposeActivity: ActivityComponentType<'TradeCompose'> = () => {
         }
       >
         <VStack px="spacingX.globalGutter" pt="x4" pb="x2" gap="x5">
-          {screen.hasBlockingTrade && (
+          {screen.newTradeBlockMessage && (
             <Text textStyle={TRADE_COMPOSE_TYPOGRAPHY.notice} color="fg.neutralMuted">
-              {NEW_TRADE_BLOCKED_MESSAGE}
+              {screen.newTradeBlockMessage}
             </Text>
           )}
           <TradeComposeInput

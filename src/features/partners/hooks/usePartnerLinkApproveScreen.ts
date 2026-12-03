@@ -7,6 +7,8 @@ import { useActivityParams } from '@stackflow/react'
 
 import { ApiError } from '../../../shared/api/errors'
 import { goBack } from '../../../stackflow/navigation'
+import { getMe } from '../../auth/api/auth.api'
+import { useMePermissions } from '../../auth/stores/mePermissions.store'
 import {
   approvePartnerLink,
   previewPartnerLinkApproval,
@@ -15,6 +17,9 @@ import {
 } from '../api/partnerLinkApproval.api'
 
 const CODE_LENGTH = 4
+
+export const PARTNER_LINK_PERMISSION_BLOCKED_MESSAGE =
+  '지금은 업체 연결을 승인할 수 없어요. 고객센터에서 확인해 주세요.'
 
 type Step = 'code' | 'confirm' | 'done'
 
@@ -42,6 +47,12 @@ export function usePartnerLinkApproveScreen() {
   const [doneMessage, setDoneMessage] = useState('')
   const previewStartedRef = useRef(false)
   const sessionPreviewStartedRef = useRef(false)
+  const { canUsePartnerExchange } = useMePermissions()
+
+  // 알림 딥링크로 바로 들어와도 승인 전에 권한을 맞춘다 (FE-B8)
+  useEffect(() => {
+    void getMe().catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     if (!sessionIdParam || sessionPreviewStartedRef.current) return
@@ -137,7 +148,7 @@ export function usePartnerLinkApproveScreen() {
 
   const handleApprove = useCallback(async () => {
     const input = approvalInput()
-    if (!preview || !input) return
+    if (!preview || !input || !canUsePartnerExchange) return
     setSubmitting(true)
     setError(null)
     try {
@@ -150,7 +161,7 @@ export function usePartnerLinkApproveScreen() {
     } finally {
       setSubmitting(false)
     }
-  }, [approvalInput, preview])
+  }, [approvalInput, canUsePartnerExchange, preview])
 
   const handleReject = useCallback(async () => {
     const input = approvalInput()
@@ -179,6 +190,7 @@ export function usePartnerLinkApproveScreen() {
     doneTitle,
     doneMessage,
     skipCodeEntry: Boolean(sessionIdParam),
+    canApprove: canUsePartnerExchange,
     handleBack,
     handleDigit,
     handleBackspace,

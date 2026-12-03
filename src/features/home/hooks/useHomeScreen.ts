@@ -48,7 +48,8 @@ export function useHomeScreen() {
   })
   const viewModel = useHomeViewModel()
   const {
-    hasBlockingTrade,
+    blockReason,
+    isNewTradeBlocked,
     progressOrders,
     activeTrades,
     activeTradesQuery,
@@ -175,6 +176,10 @@ export function useHomeScreen() {
     [promptAuth, push],
   )
 
+  const openSupport = useCallback(() => {
+    push('Support', {}, { animate: true })
+  }, [push])
+
   const handleQuickAction = useCallback(
     (id: HomeQuickActionId) => {
       if (id === 'buy') {
@@ -192,10 +197,10 @@ export function useHomeScreen() {
         return
       }
       if (id === 'support') {
-        push('Support', {}, { animate: true })
+        openSupport()
       }
     },
-    [navigateCompose, openSellEntry, promptAuth, push],
+    [navigateCompose, openSellEntry, openSupport, promptAuth, push],
   )
 
   const handleTradeListItemClick = useCallback(
@@ -254,7 +259,9 @@ export function useHomeScreen() {
     viewModel,
     balanceReplayKey,
     balanceStartCoin,
-    hasBlockingTrade,
+    isNewTradeBlocked,
+    isTradePermissionBlocked: blockReason === 'permission',
+    openSupport,
     attentionItems,
     inProgressItems,
     isTradeListsLoading: progressOrders.isLoading || activeTradesQuery.isLoading,

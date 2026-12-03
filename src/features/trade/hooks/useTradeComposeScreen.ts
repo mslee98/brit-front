@@ -21,10 +21,7 @@ import {
 import { createTradeOrder } from '../stores/tradeSession.store'
 import { getSellFlowState } from '../stores/sellFlow.store'
 import { refreshCurrentSellFlow } from './useCurrentSellFlow'
-import {
-  NEW_TRADE_BLOCKED_MESSAGE,
-  useNewTradeBlocked,
-} from './useNewTradeBlocked'
+import { useNewTradeBlocked } from './useNewTradeBlocked'
 import { useTradeInputState } from './useTradeInputState'
 
 /**
@@ -37,7 +34,7 @@ export function useTradeComposeScreen() {
   const { replace } = useFlow()
   const { requireAuth, authRequiredDialog } = useRequireAuth('trade')
   const snackbar = useSnackbarAdapter()
-  const { hasBlockingTrade } = useNewTradeBlocked(isActive)
+  const { isNewTradeBlocked, blockMessage } = useNewTradeBlocked(isActive)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const idempotencyKeyRef = useRef<string | null>(null)
 
@@ -56,8 +53,8 @@ export function useTradeComposeScreen() {
 
   const handleSubmit = () => {
     if (isSubmitting) return
-    if (hasBlockingTrade) {
-      showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+    if (blockMessage) {
+      showSnackbar(snackbar, blockMessage, 'default')
       return
     }
     if (tradeInput.isSubmitDisabled || !tradeInput.amountKrw) {
@@ -76,8 +73,8 @@ export function useTradeComposeScreen() {
 
   const handleConfirmTrade = useCallback(async () => {
     if (isSubmitting) return
-    if (hasBlockingTrade) {
-      showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+    if (blockMessage) {
+      showSnackbar(snackbar, blockMessage, 'default')
       closeConfirm()
       return
     }
@@ -185,8 +182,8 @@ export function useTradeComposeScreen() {
       setIsSubmitting(false)
     }
   }, [
+    blockMessage,
     closeConfirm,
-    hasBlockingTrade,
     isSubmitting,
     refreshWalletFromApi,
     replace,
@@ -215,7 +212,8 @@ export function useTradeComposeScreen() {
     availableCoin,
     escrowCoin,
     confirmOpen,
-    hasBlockingTrade,
+    isNewTradeBlocked,
+    newTradeBlockMessage: blockMessage,
     isSubmitting,
     handleSubmit,
     handleConfirmTrade,

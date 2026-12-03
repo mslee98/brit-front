@@ -17,6 +17,7 @@ import { HomeHeader } from '../features/home/components/HomeHeader'
 import { HomeQuickActions } from '../features/home/components/HomeQuickActions'
 import { HomeSafetyBanner } from '../features/home/components/HomeSafetyBanner'
 import { HomeTradeLists } from '../features/home/components/HomeTradeLists'
+import { HomeTradePermissionCallout } from '../features/home/components/HomeTradePermissionCallout'
 import { HOME_COMPACT } from '../features/home/constants/homeCompact'
 import { useHomeScreen } from '../features/home/hooks/useHomeScreen'
 import { HomeInstallBanner } from '../features/pwa/components/HomeInstallBanner'
@@ -52,8 +53,11 @@ const HomeActivity: ActivityComponentType<'Home'> = () => {
                       replayKey={screen.balanceReplayKey}
                       balanceAnimated={screen.balanceReplayKey > 0}
                     />
+                    {screen.isTradePermissionBlocked && (
+                      <HomeTradePermissionCallout onOpenSupport={screen.openSupport} />
+                    )}
                     <HomeQuickActions
-                      disabledTrade={screen.hasBlockingTrade}
+                      disabledTrade={screen.isNewTradeBlocked}
                       onAction={screen.handleQuickAction}
                     />
                   </VStack>

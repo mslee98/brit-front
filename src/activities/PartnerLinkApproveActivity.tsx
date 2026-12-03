@@ -7,7 +7,10 @@ import { PinField } from 'seed-design/ui/pin-field'
 
 import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
 import { NumericKeypad } from '../features/auth/components/NumericKeypad'
-import { usePartnerLinkApproveScreen } from '../features/partners/hooks/usePartnerLinkApproveScreen'
+import {
+  PARTNER_LINK_PERMISSION_BLOCKED_MESSAGE,
+  usePartnerLinkApproveScreen,
+} from '../features/partners/hooks/usePartnerLinkApproveScreen'
 import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
 const PartnerLinkApproveActivity: ActivityComponentType<'PartnerLinkApprove'> = () => {
@@ -64,6 +67,7 @@ const PartnerLinkApproveActivity: ActivityComponentType<'PartnerLinkApprove'> = 
               size="large"
               variant="brandSolid"
               loading={screen.submitting}
+              disabled={!screen.canApprove}
               onClick={() => void screen.handleApprove()}
             >
               승인하고 연결
@@ -96,6 +100,11 @@ const PartnerLinkApproveActivity: ActivityComponentType<'PartnerLinkApprove'> = 
               {member}
             </Text>
           </VStack>
+          {!screen.canApprove && (
+            <Text textStyle="t3Regular" color="fg.neutralMuted">
+              {PARTNER_LINK_PERMISSION_BLOCKED_MESSAGE}
+            </Text>
+          )}
           {screen.error ? (
             <Text textStyle="t3Regular" color="fg.critical">
               {screen.error}

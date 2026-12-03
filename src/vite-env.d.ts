@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_USE_MOCK?: string
   /** 고객센터 외부 URL. 비우면 안내 시트(FE-B6). */
   readonly VITE_SUPPORT_CONTACT_URL?: string
+  /** mock 전용. `false`면 `/auth/me` 거래 권한을 끈다 (FE-B8 확인용). */
+  readonly VITE_MOCK_CAN_TRADE?: string
 }
 
 interface ImportMeta {

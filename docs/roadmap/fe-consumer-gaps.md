@@ -55,7 +55,7 @@
 | **FE-B6** | 복구 PIN 모름 · CS 안내 | `[x]` | AC-4b | placeholder 안내 시트 + `openSupportContact` 단일 경로 (2026-12). 실 URL 후속 |
 | **FE-B7** | 거래 상세 문의하기 | `[x]` | TX-6 | `openSupportContact({ source: 'transaction-detail', tradeId })` (2026-12) |
 | **FE-CS-MVP** | 고객센터 허브 + 가이드 | `[x]` | — | `Support` 허브 · `SupportGuide` 챗봇형 · 트리 login/PIN · 홈·My 진입 (2026-12) |
-| **FE-B8** | `canTrade` / 환전 권한 UI | `[ ]` | MC-7 | 제한 시 CTA 비활성·사유 스낵바/배너 (필드 실데이터 없으면 mock/HTTP 계약만 맞춤) |
+| **FE-B8** | `canTrade` / 환전 권한 UI | `[x]` | MC-7 | `mePermissions` + `useNewTradeBlocked` 권한 사유 · 홈 Callout · Compose/거래소/업체연결 (2026-12) |
 | **FE-B9** | 홈 지갑 nonSellable 반영 | `[ ]` | OT-3 일부 | 충전분(판매불가)과 판매가능 잔액이 홈/판매 CTA에 혼동되지 않음 |
 | **FE-B10** | 거래소 금액 필터 | `[ ]` | EX-4 | min/max(또는 구간) UI → `listMarketSellOrders` 쿼리 반영 |
 | **FE-B11** | 거래소 더 보기·페이지 | `[ ]` | EX-4 | size 고정 30 탈출. 「더 보기」또는 페이지로 추가 로드 |
@@ -126,12 +126,14 @@
 - **상세:** [`support.md`](../domains/support.md) §0 구현 파일 맵·UI 원칙
 - **Done:** `[x]` 2026-12
 
-### FE-B8 — 권한 UI (MC-7)
+### FE-B8 — 권한 UI (MC-7) ✅
 
-- **파일:** auth me 타입, Home/Market/Compose CTA, Embed는 범위 밖
-- **작업:** `canTrade` / `canUsePartnerExchange`가 false면 퀵액션·Compose·(해당 시) 연결 CTA 비활성+사유
-- **의존:** API가 필드를 안 주면 FE 기본 true 유지하되 타입·가드 골격만 — `[~]` 허용
-- **Done:** 필드가 false인 fixture/목에서 CTA가 막힘
+- **파일:** `mePermissions.store.ts`, `useNewTradeBlocked`, Home/Market/Compose, `PartnerLinkApprove`
+- **작업:** `/auth/me` `permissions`를 스토어에 두고, false면 퀵액션 비활성 + Callout · Compose/거래소 스낵바 · 업체 연결 승인 비활성
+- **API:** `getMe` `canTrade` = `assertP2pEligibleInTransaction`과 동일 (ACTIVE + ACTIVE 계좌 + 관리자 아님). 계좌 변경 심사 중에도 ACTIVE 계좌가 있으면 true
+- **확인:** `VITE_USE_MOCK=true VITE_MOCK_CAN_TRADE=false`
+- **하지 않음:** Embed
+- **Done:** `[x]` 2026-12
 
 ### FE-B9 — 지갑 표시 (OT-3 일부)
 
@@ -188,7 +190,7 @@
 2. 한 세션 = **한 블록**. B4처럼 옵션이 있으면 커밋/PR 본문에 A/B 선택 명시.  
 3. 상담 진입은 `openSupportContact` 단일 경로. 고객센터 화면 진입은 `push('Support')`. 규칙은 [`support.md`](../domains/support.md) §2.  
 4. 알림·SellOrderDetail 시트 규칙(N3)은 건드리지 말 것.  
-5. 다음 작은 착수: **FE-B8**.
+5. 다음 작은 착수: **FE-B9**.
 
 ---
 

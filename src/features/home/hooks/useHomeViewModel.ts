@@ -80,6 +80,8 @@ export function useHomeViewModel(): HomeViewModel & {
         user: { ...prev.user, isVerified },
         unreadNotificationCount: 0,
       }))
+      // mock에서도 거래 권한(FE-B8)은 맞춘다
+      if (isVerified) void getMe().catch(() => undefined)
       return
     }
 

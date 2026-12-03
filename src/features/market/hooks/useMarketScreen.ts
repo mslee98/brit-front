@@ -9,7 +9,7 @@ import { ApiError } from '../../../shared/api/errors'
 import { showSnackbar } from '../../../shared/utils/showSnackbar'
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth'
 import {
-  NEW_TRADE_BLOCKED_MESSAGE,
+  TRADE_PERMISSION_BLOCKED_MESSAGE,
   useNewTradeBlocked,
 } from '../../trade/hooks/useNewTradeBlocked'
 import { useOpenSellEntry } from '../../trade/hooks/useOpenSellEntry'
@@ -37,7 +37,15 @@ export function useMarketScreen() {
   const { push, replace } = useFlow()
   const snackbar = useSnackbarAdapter()
   const { requireAuth, authRequiredDialog } = useRequireAuth('trade')
-  const { hasBlockingTrade } = useNewTradeBlocked(isActive)
+  const { blockReason, blockMessage } = useNewTradeBlocked(isActive)
+  const isPermissionBlocked = blockReason === 'permission'
+
+  const showPermissionBlocked = useCallback(() => {
+    showSnackbar(snackbar, TRADE_PERMISSION_BLOCKED_MESSAGE, 'default', {
+      actionLabel: '고객센터',
+      onAction: () => push('Support', {}, { animate: true }),
+    })
+  }, [push, snackbar])
   const useHttp = shouldUseMarketHttpApi() && shouldUseOrdersHttpApi()
   /** ScrollFog 스크롤 컨테이너 — 요약 카드 「판매글」탭 시 목록 상단으로 */
   const listScrollRef = useRef<HTMLDivElement | null>(null)
@@ -91,8 +99,14 @@ export function useMarketScreen() {
   const openSellEntry = useOpenSellEntry()
 
   const handleSellEntry = useCallback(() => {
-    requireAuth(openSellEntry)
-  }, [openSellEntry, requireAuth])
+    requireAuth(() => {
+      if (isPermissionBlocked) {
+        showPermissionBlocked()
+        return
+      }
+      openSellEntry()
+    })
+  }, [isPermissionBlocked, openSellEntry, requireAuth, showPermissionBlocked])
 
   const handleSelect = useCallback(
     (sellOrderId: string) => {
@@ -100,6 +114,10 @@ export function useMarketScreen() {
       if (!row) return
 
       requireAuth(() => {
+        if (isPermissionBlocked) {
+          showPermissionBlocked()
+          return
+        }
         setSelected({
           sellOrderId: row.sellOrderId,
           seller: row.seller,
@@ -108,7 +126,7 @@ export function useMarketScreen() {
         setSheetOpen(true)
       })
     },
-    [items, requireAuth],
+    [isPermissionBlocked, items, requireAuth, showPermissionBlocked],
   )
 
   const handleSheetOpenChange = useCallback((open: boolean) => {
@@ -202,13 +220,17 @@ export function useMarketScreen() {
 
   const handleAutoFind = useCallback(() => {
     requireAuth(() => {
-      if (hasBlockingTrade) {
-        showSnackbar(snackbar, NEW_TRADE_BLOCKED_MESSAGE)
+      if (isPermissionBlocked) {
+        showPermissionBlocked()
+        return
+      }
+      if (blockMessage) {
+        showSnackbar(snackbar, blockMessage, 'default')
         return
       }
       push('TradeCompose', { side: 'BUY' }, { animate: true })
     })
-  }, [hasBlockingTrade, push, requireAuth, snackbar])
+  }, [blockMessage, isPermissionBlocked, push, requireAuth, showPermissionBlocked, snackbar])
 
   const handleScrollToList = useCallback(() => {
     listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
