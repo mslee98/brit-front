@@ -18,6 +18,14 @@ export type GuideDeeplink =
   | { activity: 'SecuritySettings' }
   | { activity: 'TradeSettings' }
   | { activity: 'TransactionPin'; params: { mode: 'change' | 'reset' } }
+  | { activity: 'ChangeBankAccount' }
+  | { activity: 'RegistrationStatus'; params: { mode: 'wait' | 'resubmit' } }
+  | { activity: 'Home' }
+  | { activity: 'Transactions' }
+  | { activity: 'Market' }
+  | { activity: 'TradeCompose'; params: { side: 'BUY' | 'SELL' } }
+  | { activity: 'PartnerLinks' }
+  | { activity: 'NotificationSettings' }
 
 export type GuideAction =
   | { kind: 'deeplink'; label: string; target: GuideDeeplink; requiresAuth: boolean }

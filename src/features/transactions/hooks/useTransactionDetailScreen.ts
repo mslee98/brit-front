@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useActivityParams, useFlow } from '@stackflow/react'
 
-import { openSupportContact } from '../../support/openSupportContact'
 import { fetchTransactionDetail } from '../api/transactions.api'
 import type { TransactionDetail } from '../types'
 import { isOpenStatus } from '../utils/coinFlow'
@@ -13,7 +12,7 @@ type DetailState =
 
 /**
  * useTransactionDetailScreen — 거래 한 건 상세.
- * 진행 중 P2P 거래는 거래 화면으로 보내고, 끝난 건은 고객센터(FE-B7)로 연결한다.
+ * 진행 중 P2P는 Trade로, 문의하기는 진행 거래 가이드(FE-CS-2)로 보낸다.
  */
 export function useTransactionDetailScreen() {
   const { transactionId } = useActivityParams<'TransactionDetail'>()
@@ -36,11 +35,15 @@ export function useTransactionDetailScreen() {
   const canOpenTrade = item != null && item.tradeId != null && isOpenStatus(item.status)
 
   const handleInquiry = useCallback(() => {
-    openSupportContact({
-      source: 'transaction-detail',
-      tradeId: item?.tradeId ?? undefined,
-    })
-  }, [item])
+    push(
+      'SupportGuide',
+      {
+        topic: 'trade-progress',
+        tradeId: item?.tradeId ?? undefined,
+      },
+      { animate: true },
+    )
+  }, [item?.tradeId, push])
 
   const openTrade = useCallback(() => {
     if (!item?.tradeId) return

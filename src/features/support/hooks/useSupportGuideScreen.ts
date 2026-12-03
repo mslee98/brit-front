@@ -10,9 +10,10 @@ import { openSupportContact } from '../openSupportContact'
 /**
  * useSupportGuideScreen — 챗봇형 가이드 한 주제.
  * 선택 경로는 local state — 딥링크로 갔다 돌아와도 이 Activity가 살아 있어 유지된다.
+ * tradeId는 거래 상세(B7)에서 넘어온 경우 chat 컨텍스트에 실는다.
  */
 export function useSupportGuideScreen() {
-  const { topic } = useActivityParams<'SupportGuide'>()
+  const { topic, tradeId } = useActivityParams<'SupportGuide'>()
   const { push, replace } = useFlow()
   const tree = useMemo(() => getGuideTree(topic), [topic])
   const [path, setPath] = useState<GuidePath>(startTranscript)
@@ -44,10 +45,24 @@ export function useSupportGuideScreen() {
         case 'TransactionPin':
           push('TransactionPin', { mode: target.params.mode }, { animate: true })
           return
+        case 'TradeCompose':
+          push('TradeCompose', { side: target.params.side }, { animate: true })
+          return
+        case 'RegistrationStatus':
+          push('RegistrationStatus', { mode: target.params.mode }, { animate: true })
+          return
+        case 'ChangeBankAccount':
+          push('ChangeBankAccount', { step: 'pin' }, { animate: true })
+          return
         case 'FindLoginId':
         case 'AccountRecovery':
         case 'SecuritySettings':
         case 'TradeSettings':
+        case 'Home':
+        case 'Transactions':
+        case 'Market':
+        case 'PartnerLinks':
+        case 'NotificationSettings':
           push(target.activity, {}, { animate: true })
       }
     },
@@ -57,7 +72,12 @@ export function useSupportGuideScreen() {
   const runAction = useCallback(
     (leaf: GuideLeafNode, action: GuideAction) => {
       if (action.kind === 'chat') {
-        openSupportContact({ source: 'support-guide', topic: tree?.topic, leafId: leaf.id })
+        openSupportContact({
+          source: 'support-guide',
+          topic: tree?.topic,
+          leafId: leaf.id,
+          tradeId: typeof tradeId === 'string' && tradeId.length > 0 ? tradeId : undefined,
+        })
         return
       }
       if (action.requiresAuth) {
@@ -66,7 +86,7 @@ export function useSupportGuideScreen() {
       }
       navigate(action.target)
     },
-    [navigate, promptAuth, tree],
+    [navigate, promptAuth, tradeId, tree],
   )
 
   return {

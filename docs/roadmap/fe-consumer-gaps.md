@@ -31,11 +31,11 @@
 ~~FE-B1~~ → ~~B2~~ → ~~B3~~ → ~~B4~~ → ~~B5~~ → ~~B5b~~ → ~~B6~~ → ~~B7~~ → ~~CS-MVP~~ → B8 → B9 → B10 → B11 → B12 → B13
 ```
 
-- **B1–B13 · FE-CS-MVP**: 완료 (2026-12). **다음: FE-CS-2**
+- **B1–B13 · FE-CS-MVP · FE-CS-2**: 완료 (2026-12). **다음: FE-CS-3**(실채팅, API 후) 또는 트랙 A
 - **B8–B9**: 권한·지갑 표시 정합
 - **B10–B11**: 거래소 후속 (EX-4)
 - **B12–B13**: 데드 코드·재사용 정리 (기능 변경 최소)
-- **고객센터 후속**: 나머지 트리(FE-CS-2, **B9 뒤**) → 실채팅 API·Admin → `chat` 리프 실채팅(FE-CS-3) — [`support.md`](../domains/support.md) §7
+- **고객센터 후속**: ~~나머지 트리(FE-CS-2)~~ → 실채팅 API·Admin → `chat` 리프 실채팅(FE-CS-3) — [`support.md`](../domains/support.md) §7
 - **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10 「통합 진행 순서」
 
 병렬 가능: B12는 B8과 독립. B10·B11은 API 이미 있으면 FE만.
@@ -186,7 +186,7 @@
 2. 한 세션 = **한 블록**. B4처럼 옵션이 있으면 커밋/PR 본문에 A/B 선택 명시.  
 3. 상담 진입은 `openSupportContact` 단일 경로. 고객센터 화면 진입은 `push('Support')`. 규칙은 [`support.md`](../domains/support.md) §2.  
 4. 알림·SellOrderDetail 시트 규칙(N3)은 건드리지 말 것.  
-5. 다음 작은 착수: **FE-CS-2** (B9 뒤 가이드 트리). 트랙 B 소블록 FE-B9~B13 완료.
+5. 다음: **API/AD-CS → FE-CS-3** 또는 트랙 A(TQ-2). FE-CS-2(가이드 7주제) 완료.
 
 ---
 

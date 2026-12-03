@@ -7,6 +7,8 @@
 import { choose, currentNode, resolveTurns, startTranscript, undo, validateTree } from './engine'
 import { SUPPORT_GUIDE_TOPICS, getGuideTree } from './topics'
 import { ACCOUNT_LOGIN_TREE } from './trees/accountLogin'
+import { TRADE_HISTORY_TREE } from './trees/tradeHistory'
+import { TRADE_PROGRESS_TREE } from './trees/tradeProgress'
 
 let failed = 0
 
@@ -54,6 +56,36 @@ for (const topic of SUPPORT_GUIDE_TOPICS) {
 
 check('알 수 없는 topic → null', getGuideTree('nope') === null)
 check('account-pin 트리 조회', getGuideTree('account-pin')?.rootId === 'pin.root')
+check('가이드 주제 7개', SUPPORT_GUIDE_TOPICS.length === 7, SUPPORT_GUIDE_TOPICS.length)
+
+{
+  let path = startTranscript()
+  path = choose(TRADE_PROGRESS_TREE, path, 'deposit')
+  path = choose(TRADE_PROGRESS_TREE, path, 'same')
+  const node = currentNode(TRADE_PROGRESS_TREE, path)
+  check(
+    '입금 미반영 → 같게 보냄 → chat 리프',
+    node.kind === 'leaf' &&
+      node.id === 'progress.deposit-same' &&
+      node.actions.every((a) => a.kind === 'chat'),
+    node,
+  )
+}
+
+{
+  let path = startTranscript()
+  path = choose(TRADE_HISTORY_TREE, path, 'balance')
+  const node = currentNode(TRADE_HISTORY_TREE, path)
+  check(
+    '잔액 안내 → Home 딥링크',
+    node.kind === 'leaf' &&
+      node.id === 'history.balance' &&
+      node.actions.some(
+        (a) => a.kind === 'deeplink' && a.target.activity === 'Home',
+      ),
+    node,
+  )
+}
 
 if (failed > 0) {
   console.error(`\n${failed} failed`)

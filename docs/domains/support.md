@@ -14,16 +14,16 @@
 |------------|----------------|
 | **FE-B7** — 거래 상세 「문의하기」→ `openSupportContact` | 실 CS 채팅 API · Admin Conversation |
 | **FE-CS-MVP** — Support **허브 Activity** + **가이드 엔진**(질문→선택→리프) | 티켓/문의함 |
-| 트리 **2개만**: `account.login` · `account.pin` (§4.1–4.2) | §4.3–4.7 나머지 트리 본문 |
+| ~~트리 2개만~~ → **FE-CS-2에서 7개** (§4.1–4.7) | — |
 | 리프: `answer` · `deeplink` · `chat` 자리(→ **기존 안내 시트**/URL, 실채팅 아님) | 하단 탭 4칸 강제 (MVP는 허브 진입만 — 홈 퀵액션·B6에서 `push` Support) |
-| 허브에 다른 주제 카드는 「곧 안내」또는 동일 시트 CTA | 분쟁을 일반 CS에 흡수 |
+| ~~허브 기타 주제 시트~~ (FE-CS-2: 전 주제 가이드) | 분쟁을 일반 CS에 흡수 |
 
 **MVP Done** (2026-12-03 구현 완료)
 
-1. [x] 허브에서 로그인/PIN 가이드를 끝까지 돌릴 수 있다.  
+1. [x] 허브에서 로그인/PIN 가이드를 끝까지 돌릴 수 있다. (FE-CS-2: §4.3–4.7도 동일)  
 2. [x] 딥링크 리프가 기존 화면(FindLoginId, Recovery, SecuritySettings, PIN change/reset)으로 간다. 로그인이 필요한 화면은 `promptAuth`로 감싼다.  
 3. [x] `chat` 리프·「상담원과 채팅」은 **지금과 같은** `openSupportContact`(시트/URL). 컨텍스트에 `topic`·`leafId`를 싣는다.  
-4. [x] FE-B7: 거래 상세 「문의하기」→ `openSupportContact({ source: 'transaction-detail', tradeId })`.  
+4. [x] FE-B7: 거래 상세 「문의하기」→ `SupportGuide` `trade-progress` (+`tradeId`, FE-CS-2).  
 5. [x] Nest 일반 CS 채팅·Admin 신규 화면 **없음**.
 
 **구현 파일 맵**
@@ -32,7 +32,7 @@
 |------|------|
 | 허브 Activity (`/support`) | `src/activities/SupportActivity.tsx` · `features/support/hooks/useSupportHubScreen.ts` |
 | 가이드 Activity (`/support/:topic`) | `src/activities/SupportGuideActivity.tsx` · `features/support/hooks/useSupportGuideScreen.ts` |
-| 가이드 데이터·엔진 | `features/support/guide/` — `types.ts` · `engine.ts` · `topics.ts` · `trees/accountLogin.ts` · `trees/accountPin.ts` |
+| 가이드 데이터·엔진 | `features/support/guide/` — `types` · `engine` · `topics` · `trees/*` (login·pin·bank·progress·history·market·notify) |
 | 엔진 검증 | `npx tsx src/features/support/guide/engine.spec.ts` (트리 무결성 + 대표 경로) |
 | 대화 UI | `features/support/components/` — `GuideBubbles` · `GuideActions` · `SupportTopicIcon` · `support-guide.css` |
 | 카피 | `features/support/copy.ts` (트리 본문은 트리 파일) |
@@ -42,9 +42,9 @@
 
 - 허브: 설정 화면과 같은 SEED `List`·`ListButtonItem`·`ListHeader` · 분쟁 안내 `Callout` · 하단 「상담원과 채팅하기」(`BottomActionButton` neutralWeak).
 - 가이드: 챗봇형 대화 로그. 도우미 말풍선(`bg.neutralWeak`) · 내 답 말풍선(`bg.brandWeak`) · 선택지는 전체 폭 `ActionButton` neutralWeak · 이동은 brandSolid · 「이전 질문」「처음부터」 ghost.
-- 새 트리 추가 = `trees/*.ts` 작성 + `topics.ts`의 `SUPPORT_GUIDE_TOPICS`로 옮기기 + spec 실행.
+- 새 트리 추가 = `trees/*.ts` 작성 + `SUPPORT_GUIDE_TOPICS`에 등록 + spec 실행.
 
-**권장 착수 순서:** FE-B7 → FE-CS-MVP(허브+엔진+트리 2개) → (후속) 트리 확장 → 채팅 API/Admin.
+**권장 착수 순서:** FE-B7 → FE-CS-MVP → FE-CS-2(트리 7개) → 채팅 API/Admin → FE-CS-3.
 
 ---
 
@@ -55,7 +55,7 @@
 
 | 층 | 무엇인지 | 역할 | MVP |
 |----|----------|------|-----|
-| **가이드(챗봇형)** | 주제 → 분기 질문 → 답·딥링크 | 1차. *생길 수 있는 변수만* | **포함** (트리 2개) |
+| **가이드(챗봇형)** | 주제 → 분기 질문 → 답·딥링크 | 1차. *생길 수 있는 변수만* | **포함** (트리 7개, FE-CS-2) |
 | **상담 채팅** | 운영자와 대화 | 가이드 끝·「해당 없음」 | **자리만** → 시트/URL. 실채팅은 후속 |
 | **분쟁 채팅** | 거래 상대 이의 | 기존 Dispute | 변경 없음 |
 | **외부 URL** | `VITE_SUPPORT_CONTACT_URL` | 보조 | FE-B6 유지 |
@@ -73,26 +73,26 @@
 | 홈 퀵액션 「고객센터」 | `push('Support')` 허브 |
 | My 「기타 › 고객센터」 | `push('Support')` 허브 |
 | 복구 pin / PIN 재설정 verify (B6) | `openSupportContact` 시트/URL **바로** — 이미 가이드를 지나온 상황이라 허브로 보내지 않는다 |
-| 거래 상세 「문의하기」 (B7) | `openSupportContact({ tradeId })` 시트/URL **바로** — MVP에는 거래 트리가 없다 |
+| 거래 상세 「문의하기」 (B7) | `push('SupportGuide', { topic: 'trade-progress', tradeId })` — chat 리프에 tradeId 유지 |
 | 하단 탭 | 홈 · 거래내역 · MY (고객센터 탭 **없음**) |
 
 ### 목표 IA
 
-**MVP**
+**현행 (FE-CS-2)**
 
 ```text
 홈 퀵액션 / My 고객센터
     └─ push Support 허브
-         ├─ 주제: 로그인·아이디·비밀번호 | 거래 PIN | (그 외 → 상담 시트)
-         ├─ 가이드 트리 2개 (§4.1–4.2)
-         └─ 하단: 상담원과 채팅 → openSupportContact
+         ├─ 가이드 트리 7개 (§4.1–4.7)
+         └─ 하단: 상담원과 채팅 → openSupportContact (시트/URL)
+거래 상세 문의하기 → SupportGuide trade-progress (+tradeId)
 ```
 
-**MVP 후 (전체 목표)**
+**후속 (전체 목표)**
 
 ```text
-하단: 홈 | 거래내역 | 고객센터 | MY
-    └─ 허브 + §3 전 주제 트리 + 실 상담 채팅
+하단: 홈 | 거래내역 | 고객센터 | MY (선택)
+    └─ 허브 + 전 주제 트리 + 실 상담 채팅 (FE-CS-3)
 ```
 
 ---
@@ -249,7 +249,7 @@ UI 셸(Queue / Chat / Inspector)은 재사용 가능.
 | **Doc** | 가이드+채팅 정책 · **MVP 고정 §0** | 완료 |
 | **FE-B7** | 거래 상세 → CS 헬퍼 | 완료 (2026-12) |
 | **FE-CS-MVP** | 허브 + 가이드 엔진 + 트리 2개 + 홈/My→허브 · `chat`→시트 | 완료 (2026-12) |
-| **FE-CS-2** | 나머지 주제 트리 §4.3–4.7 · `GuideDeeplink` 확장 · (검토) B7을 진행 거래 트리로 | FE-B9 뒤 착수 |
+| **FE-CS-2** | 나머지 주제 트리 §4.3–4.7 · `GuideDeeplink` 확장 · B7→진행 거래 가이드 | 완료 (2026-12) |
 | **API/AD-CS** | 일반 CS 채팅 + Admin Conversation | 트랙 A |
 | **FE-CS-3** | `chat` 리프 → 실채팅 + topic/leafId | API/AD-CS 뒤 |
 | (선택) 하단 탭 | 홈 · 거래내역 · 고객센터 · MY | 제품 결정 필요 |
@@ -268,7 +268,7 @@ UI 셸(Queue / Chat / Inspector)은 재사용 가능.
 
 ## 8. 카피 톤
 
-- 허브: 「무엇을 도와드릴까요?」+ 주제(MVP는 2개 + 기타).  
+- 허브: 「무엇을 도와드릴까요?」+ 주제 7개 가이드.  
 - 가이드 중: 짧은 질문 + 큰 선택 버튼 (챗봇 턴).  
 - 리프 답변: 한두 문장 + 「이 화면으로 이동」.  
 - 채팅 CTA: 「상담원과 채팅하기」— MVP에서는 안내 시트/URL.  

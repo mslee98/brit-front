@@ -1,6 +1,6 @@
 /**
- * SupportActivity — 고객센터 허브 (FE-CS-MVP).
- * 가이드가 있는 주제는 챗봇형 가이드로, 나머지는 상담 안내로 보낸다.
+ * SupportActivity — 고객센터 허브 (FE-CS-MVP · FE-CS-2).
+ * 주제는 가이드로 보내고, 하단 CTA로 바로 상담 안내를 연다.
  */
 import type { ActivityComponentType } from '@stackflow/react'
 import { IconChevronRightLine, IconExclamationmarkCircleLine } from '@karrotmarket/react-monochrome-icon'
@@ -59,23 +59,25 @@ const SupportActivity: ActivityComponentType<'Support'> = () => {
           </List>
         </VStack>
 
-        <VStack gap="x2">
-          <ListHeader as="h3" variant="mediumWeak">
-            {SUPPORT_COPY.chatSectionHeader}
-          </ListHeader>
-          <List>
-            {SUPPORT_CHAT_TOPICS.map((topic) => (
-              <ListButtonItem
-                key={topic.id}
-                title={topic.title}
-                detail={topic.detail}
-                prefix={<SupportTopicIcon name={topic.icon} />}
-                suffix={chevron}
-                onClick={() => screen.openChat(topic.id)}
-              />
-            ))}
-          </List>
-        </VStack>
+        {SUPPORT_CHAT_TOPICS.length > 0 ? (
+          <VStack gap="x2">
+            <ListHeader as="h3" variant="mediumWeak">
+              {SUPPORT_COPY.chatSectionHeader}
+            </ListHeader>
+            <List>
+              {SUPPORT_CHAT_TOPICS.map((topic) => (
+                <ListButtonItem
+                  key={topic.id}
+                  title={topic.title}
+                  detail={topic.detail}
+                  prefix={<SupportTopicIcon name={topic.icon} />}
+                  suffix={chevron}
+                  onClick={() => screen.openChat(topic.id)}
+                />
+              ))}
+            </List>
+          </VStack>
+        ) : null}
 
         <Callout
           tone="neutral"

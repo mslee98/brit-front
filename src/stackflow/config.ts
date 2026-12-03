@@ -103,6 +103,8 @@ declare module '@stackflow/config' {
     Support: {}
     SupportGuide: {
       topic: SupportTopicId
+      /** 거래 상세(B7) 등에서 가이드로 넘길 때 chat 컨텍스트용 */
+      tradeId?: string
     }
     SmsSchemePoc: {}
     NotFound: {}

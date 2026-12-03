@@ -272,7 +272,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 ```text
 0. ~~저장소 정리~~  ~~brit-admin 미커밋 코드 커밋~~ · ~~로그인 상태로 B7 「문의하기」 확인~~ · (선택) 미푸시 커밋 재정렬
 1. ~~FE-B8~~ → ~~FE-B9~~ → ~~FE-B10~~ → ~~FE-B11~~ → ~~FE-B12~~ → ~~FE-B13~~
-2. FE-CS-2          나머지 가이드 트리 5개 + 딥링크 확장 (support.md §7)
+2. ~~FE-CS-2~~      ~~나머지 가이드 트리 + 딥링크~~ (support.md §7)
 병행 (트랙 A)       TQ-2…3 → AD-* → API/AD-CS 상담 채팅 → FE-CS-3
 틈틈이 (QA)         QA-5 → QA-2·3 → QA-1·4
 ```
@@ -288,7 +288,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
-소비자 FE-B1~B13 · 고객센터 MVP (FE-CS-MVP: 허브 + 챗봇형 가이드 login/PIN)
+소비자 FE-B1~B13 · 고객센터 MVP+CS-2 (가이드 트리 7개)
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
@@ -301,14 +301,13 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ### 트랙 B — 소비자 FE 작은 블록 (권장: 한 세션 = 한 블록)
 
-SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-CS-2**.
+SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). 트랙 B·CS-2 완료. **다음: 트랙 A(TQ-2/AD-*) 또는 FE-CS-3(실채팅, API 후)**.
 
 | 순위 | ID | 작업 | 백로그 |
 |------|-----|------|--------|
-| — | ~~FE-B1~~ … ~~FE-B13~~ · ~~FE-CS-MVP~~ | 권한·지갑·거래소 필터/더보기·행 정리 | 2026-12 완료 |
-| 1 | **FE-CS-2** | 나머지 가이드 트리 + 딥링크 | support.md §7 |
+| — | ~~FE-B1~~ … ~~FE-B13~~ · ~~FE-CS-MVP~~ · ~~FE-CS-2~~ | … · 가이드 트리 7개 | 2026-12 완료 |
 
-트랙 A와 B는 **병행 가능**. 소비자 FE 다음은 **FE-CS-2**.
+트랙 A와 B는 **병행 가능**. 소비자 FE 다음 큰 덩어리는 **FE-CS-3**(실채팅, API/AD-CS 후).
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
@@ -326,7 +325,7 @@ OT-2 Split Compose↔HTTP · D23 · features/merchant 앱 내 CHARGE
 NT-4 SSE Redis · MC-P3 D13 · N4b 2차(SellOrder.tradeId→내역)
 NT-2 스와이프 보관 (SEED 부재로 보류)
 AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
-고객센터 후속: 나머지 트리(FE-CS-2) · 실채팅·Admin Conversation · 하단 탭 — support.md §7
+고객센터 후속: ~~나머지 트리(FE-CS-2)~~ · 실채팅·Admin Conversation(FE-CS-3) · 하단 탭 — support.md §7
 ```
 
 ### 새 에이전트 핸드오프 메모
@@ -335,7 +334,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-CS-2** (트랙 B FE-B9~B13 완료).
+5. API/Admin 다음: **TQ-2** 또는 **AD-*** → **API/AD-CS**. 소비자 앱: **FE-CS-3**(실채팅) 또는 QA.
 
 ---
 
