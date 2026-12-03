@@ -79,7 +79,7 @@ export function useMyScreen() {
       if (item.detailKey === 'unreadCount') {
         return formatUnreadDetail(unreadCount)
       }
-      return undefined
+      return item.detail
     },
     [unreadCount],
   )

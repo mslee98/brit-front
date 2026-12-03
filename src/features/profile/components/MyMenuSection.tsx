@@ -2,8 +2,8 @@ import {
   IconBellLine,
   IconChevronRightLine,
   IconLockLine,
+  IconPerson2Line,
   IconReceiptLine,
-  IconSlider2HorizontalLine,
 } from '@karrotmarket/react-monochrome-icon'
 import { Icon, VStack } from '@seed-design/react'
 import { List, ListButtonItem } from 'seed-design/ui/list'
@@ -15,8 +15,8 @@ import type { MyMenuIconId, MyMenuItemConfig, MyMenuSectionConfig } from '../con
 const MENU_ICONS: Record<MyMenuIconId, ReactElement> = {
   bell: <IconBellLine />,
   receipt: <IconReceiptLine />,
-  'notification-settings': <IconSlider2HorizontalLine />,
   lock: <IconLockLine />,
+  partners: <IconPerson2Line />,
 }
 
 interface MyMenuSectionProps {

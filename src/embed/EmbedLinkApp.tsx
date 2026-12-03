@@ -7,15 +7,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton } from 'seed-design/ui/action-button'
 
-import {
-  clearSession,
-  useAuthStatus,
-  useAuthUser,
-} from '../features/auth/stores/authSession.store'
+import { clearSession } from '../features/auth/stores/authSession.store'
 import { ApiError } from '../shared/api/errors'
+import { EmbedAccountConfirmStep } from './EmbedAccountConfirmStep'
 import { EmbedAccountSwitchLink } from './EmbedAccountSwitchLink'
 import { EmbedLoginForm } from './EmbedLoginForm'
 import { EmbedShell } from './EmbedShell'
+import { useEmbedAccountConfirmation } from './useEmbedAccountConfirmation'
 import {
   claimLinkSession,
   consentLinkSession,
@@ -54,8 +52,14 @@ function closeSoon() {
 }
 
 export function EmbedLinkApp({ sessionToken }: { sessionToken: string | null }) {
-  const authStatus = useAuthStatus()
-  const user = useAuthUser()
+  const {
+    authStatus,
+    user,
+    accountReady,
+    needsAccountConfirm,
+    confirmAccount,
+    resetAccountConfirmation,
+  } = useEmbedAccountConfirmation()
   const [currentView, setView] = useState<View>({ kind: 'loading' })
   const [submitting, setSubmitting] = useState(false)
   const autoConsentRef = useRef(false)
@@ -108,7 +112,7 @@ export function EmbedLinkApp({ sessionToken }: { sessionToken: string | null }) 
   )
 
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !sessionToken) return
+    if (!accountReady || !sessionToken) return
     let cancelled = false
     claimLinkSession(sessionToken).then(
       (session) => {
@@ -133,7 +137,7 @@ export function EmbedLinkApp({ sessionToken }: { sessionToken: string | null }) 
     return () => {
       cancelled = true
     }
-  }, [authStatus, completeAlreadyLinked, sessionToken])
+  }, [accountReady, completeAlreadyLinked, sessionToken])
 
   useEffect(() => {
     if (currentView.kind !== 'waiting' || !sessionToken) return
@@ -232,15 +236,18 @@ export function EmbedLinkApp({ sessionToken }: { sessionToken: string | null }) 
   const switchAccount = () => {
     autoConsentRef.current = false
     finishedRef.current = false
+    resetAccountConfirmation()
     setView({ kind: 'loading' })
     clearSession()
   }
 
   const view: View = !sessionToken
     ? { kind: 'error', message: '연결 요청 정보가 없어요. 업체 화면에서 다시 시도해 주세요.' }
-    : authStatus === 'authenticated'
-      ? currentView
-      : { kind: 'login' }
+    : authStatus !== 'authenticated'
+      ? { kind: 'login' }
+      : !accountReady
+        ? { kind: 'loading' }
+        : currentView
 
   const handleClose = () => {
     if (submitting || finishedRef.current) return
@@ -260,6 +267,19 @@ export function EmbedLinkApp({ sessionToken }: { sessionToken: string | null }) 
       <EmbedLoginForm
         subtitle="업체와 연결할 BRIT 계정으로 로그인해 주세요."
         pendingMessage="가입 승인이 끝난 계정만 업체와 연결할 수 있어요."
+        onClose={() => window.close()}
+      />
+    )
+  }
+
+  if (needsAccountConfirm && user) {
+    return (
+      <EmbedAccountConfirmStep
+        accountLabel={user.nickname ?? user.loginId}
+        loginId={user.loginId}
+        subtitle="이 BRIT 계정으로 업체와 연결할까요? 다른 계정이면 전환해 주세요."
+        onContinue={confirmAccount}
+        onConfirmSwitch={switchAccount}
         onClose={() => window.close()}
       />
     )

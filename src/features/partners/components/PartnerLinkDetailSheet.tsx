@@ -28,7 +28,7 @@ type PartnerLinkDetailSheetProps = {
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <HStack justify="space-between" align="baseline" gap="x4" width="full">
+    <HStack justify="space-between" align="center" gap="x4" width="full">
       <Text textStyle="t4Regular" color="fg.neutralMuted">
         {label}
       </Text>

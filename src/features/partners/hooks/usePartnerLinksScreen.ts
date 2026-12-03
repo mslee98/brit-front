@@ -15,7 +15,7 @@ import {
 } from '../api/partnerLinks.api'
 
 export function usePartnerLinksScreen() {
-  const { pop, push } = useFlow()
+  const { push } = useFlow()
   const snackbar = useSnackbarAdapter()
   const [items, setItems] = useState<MePartnerLinkItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -102,7 +102,6 @@ export function usePartnerLinksScreen() {
     selected,
     detailOpen,
     revokeConfirmOpen,
-    handleBack: () => pop(),
     openDetail,
     handleDetailOpenChange,
     requestRevoke,

@@ -3,9 +3,10 @@
  * 알림/배너 deepLink의 sessionId가 있으면 코드 입력 생략.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useActivityParams, useFlow } from '@stackflow/react'
+import { useActivityParams } from '@stackflow/react'
 
 import { ApiError } from '../../../shared/api/errors'
+import { goBack } from '../../../stackflow/navigation'
 import {
   approvePartnerLink,
   previewPartnerLinkApproval,
@@ -17,8 +18,15 @@ const CODE_LENGTH = 4
 
 type Step = 'code' | 'confirm' | 'done'
 
+function isSessionTerminalError(code: string | undefined): boolean {
+  return (
+    code === 'PARTNER_LINK_SESSION_EXPIRED' ||
+    code === 'PARTNER_LINK_SESSION_NOT_FOUND' ||
+    code === 'PARTNER_LINK_SESSION_ALREADY_USED'
+  )
+}
+
 export function usePartnerLinkApproveScreen() {
-  const { pop } = useFlow()
   const params = useActivityParams<'PartnerLinkApprove'>()
   const sessionIdParam =
     typeof params.sessionId === 'string' && params.sessionId.length > 0
@@ -46,24 +54,23 @@ export function usePartnerLinkApproveScreen() {
         setStep('confirm')
       })
       .catch((err: unknown) => {
-        sessionPreviewStartedRef.current = false
-        setStep('code')
         const code = err instanceof ApiError ? err.code : undefined
-        if (
-          code === 'PARTNER_LINK_SESSION_EXPIRED' ||
-          code === 'PARTNER_LINK_SESSION_NOT_FOUND' ||
-          code === 'PARTNER_LINK_SESSION_ALREADY_USED'
-        ) {
-          setError(
-            '연결 요청이 끝났거나 만료됐어요. 업체에서 다시 연결을 시작해 주세요.',
+        if (isSessionTerminalError(code)) {
+          setDoneTitle('연결 요청이 끝났어요')
+          setDoneMessage(
+            '이미 처리됐거나 시간이 지났어요. 업체에서 다시 연결을 시작해 주세요.',
           )
+          setStep('done')
           return
         }
-        setError(
+        // sessionId로 못 열면 코드 입력이 아니라 종료 안내 (알림 재진입 UX)
+        setDoneTitle('연결 요청을 열 수 없어요')
+        setDoneMessage(
           err instanceof ApiError && err.message
             ? err.message
-            : '연결 요청을 불러오지 못했어요. 코드를 입력해 주세요.',
+            : '잠시 후 다시 시도하거나, 업체에서 연결을 다시 시작해 주세요.',
         )
+        setStep('done')
       })
       .finally(() => setSubmitting(false))
   }, [sessionIdParam])
@@ -77,8 +84,8 @@ export function usePartnerLinkApproveScreen() {
       previewStartedRef.current = false
       return
     }
-    pop()
-  }, [pop, sessionIdParam, step])
+    goBack()
+  }, [sessionIdParam, step])
 
   const runPreview = useCallback(async (code: string) => {
     if (previewStartedRef.current) return
@@ -177,6 +184,6 @@ export function usePartnerLinkApproveScreen() {
     handleBackspace,
     handleApprove,
     handleReject,
-    handleDone: () => pop(),
+    handleDone: () => goBack(),
   }
 }

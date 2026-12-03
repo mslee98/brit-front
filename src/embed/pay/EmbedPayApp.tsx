@@ -10,18 +10,16 @@ import { PinField } from 'seed-design/ui/pin-field'
 
 import { LOTTIE_ASSETS } from '../../assets/lottie/lottieRegistry'
 import { NumericKeypad } from '../../features/auth/components/NumericKeypad'
-import {
-  clearSession,
-  useAuthStatus,
-  useAuthUser,
-} from '../../features/auth/stores/authSession.store'
+import { clearSession } from '../../features/auth/stores/authSession.store'
 import { ApiError } from '../../shared/api/errors'
 import { ApngPlayer } from '../../shared/components/ApngPlayer'
 import { LottiePlayer } from '../../shared/components/LottiePlayer'
 import { RESULT_HERO_LOTTIE_SIZE } from '../../shared/constants/motion'
+import { EmbedAccountConfirmStep } from '../EmbedAccountConfirmStep'
 import { EmbedAccountSwitchLink } from '../EmbedAccountSwitchLink'
 import { EmbedLoginForm } from '../EmbedLoginForm'
 import { EmbedShell } from '../EmbedShell'
+import { useEmbedAccountConfirmation } from '../useEmbedAccountConfirmation'
 import { EmbedPayAmountStep } from './EmbedPayAmountStep'
 import { EmbedPayConfirmStep } from './EmbedPayConfirmStep'
 import { EmbedPayPendingReviewStep } from './EmbedPayPendingReviewStep'
@@ -39,7 +37,6 @@ import {
   failedFallback,
   isRedeemIntent,
   loadingLabel,
-  pendingReviewSubtitle,
   pinSubtitleRedeem,
 } from './embedPayCopy'
 import { formatAmount, isAmountWithinBalance } from './embedPayFormat'
@@ -187,8 +184,14 @@ function ProcessingPoll({
 }
 
 export function EmbedPayApp({ intentId }: { intentId: string | null }) {
-  const authStatus = useAuthStatus()
-  const user = useAuthUser()
+  const {
+    authStatus,
+    user,
+    accountReady,
+    needsAccountConfirm,
+    confirmAccount,
+    resetAccountConfirmation,
+  } = useEmbedAccountConfirmation()
   const [currentView, setView] = useState<View>({ kind: 'loading' })
   const [submitting, setSubmitting] = useState(false)
   const finishedRef = useRef(false)
@@ -328,9 +331,9 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
   }
 
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !intentId) return
+    if (!accountReady || !intentId) return
     void loadIntent()
-  }, [authStatus, intentId, loadIntent])
+  }, [accountReady, intentId, loadIntent])
 
   const startPin = (intent: EmbedPaymentIntent) => {
     setView({ kind: 'pin', intent, pin: '', error: null, locked: false })
@@ -513,6 +516,7 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
 
   const switchAccount = () => {
     finishedRef.current = false
+    resetAccountConfirmation()
     setView({ kind: 'loading' })
     clearSession()
   }
@@ -522,9 +526,11 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
         kind: 'error',
         message: '충전 요청 정보가 없어요. 업체 화면에서 다시 시도해 주세요.',
       }
-    : authStatus === 'authenticated'
-      ? currentView
-      : { kind: 'login' }
+    : authStatus !== 'authenticated'
+      ? { kind: 'login' }
+      : !accountReady
+        ? { kind: 'loading' }
+        : currentView
 
   const handleClose = () => {
     if (submitting || finishedRef.current) return
@@ -552,6 +558,19 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
       <EmbedLoginForm
         subtitle="충전에 사용할 BRIT 계정으로 로그인해 주세요."
         pendingMessage="가입 승인이 끝난 계정만 충전할 수 있어요."
+        onClose={() => window.close()}
+      />
+    )
+  }
+
+  if (needsAccountConfirm && user) {
+    return (
+      <EmbedAccountConfirmStep
+        accountLabel={user.nickname ?? user.loginId}
+        loginId={user.loginId}
+        subtitle="이 BRIT 계정으로 진행할까요? 다른 계정이면 전환해 주세요."
+        onContinue={confirmAccount}
+        onConfirmSwitch={switchAccount}
         onClose={() => window.close()}
       />
     )

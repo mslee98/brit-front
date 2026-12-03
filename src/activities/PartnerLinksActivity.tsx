@@ -1,5 +1,6 @@
 /**
  * PartnerLinksActivity — 내 업체 연결 목록·상세·해지 (B2).
+ * FE-B4: 헤더·빈 상태 CTA 보강 (연결은 설정/My에서 발견).
  */
 import type { ActivityComponentType } from '@stackflow/react'
 import { Text, VStack } from '@seed-design/react'
@@ -9,15 +10,26 @@ import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
 import { PartnerLinkDetailSheet } from '../features/partners/components/PartnerLinkDetailSheet'
 import { PartnerLinkRevokeAlertDialog } from '../features/partners/components/PartnerLinkRevokeAlertDialog'
 import { PartnerLinkRow } from '../features/partners/components/PartnerLinkRow'
+import {
+  PARTNER_LINKS_ADD_BY_CODE,
+  PARTNER_LINKS_ADD_HINT,
+  PARTNER_LINKS_EMPTY_BODY,
+  PARTNER_LINKS_EMPTY_TITLE,
+  PARTNER_LINKS_HEADING,
+  PARTNER_LINKS_SUBTITLE,
+  PARTNER_LINKS_TITLE,
+} from '../features/partners/copy'
 import { usePartnerLinksScreen } from '../features/partners/hooks/usePartnerLinksScreen'
 import { TextLinkButton } from '../shared/components/TextLinkButton'
+import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
 const PartnerLinksActivity: ActivityComponentType<'PartnerLinks'> = () => {
   const screen = usePartnerLinksScreen()
+  const isEmpty = !screen.loading && screen.items.length === 0
 
   return (
     <>
-      <ActivityScreenLayout title="연결된 업체" onBack={screen.handleBack}>
+      <ActivityScreenLayout title={PARTNER_LINKS_TITLE}>
         <VStack
           px="spacingX.globalGutter"
           pt="x4"
@@ -26,10 +38,10 @@ const PartnerLinksActivity: ActivityComponentType<'PartnerLinks'> = () => {
         >
           <VStack gap="x1">
             <Text textStyle="t7Bold" color="fg.neutral">
-              내 계정과 연결된 업체
+              {PARTNER_LINKS_HEADING}
             </Text>
             <Text textStyle="t4Regular" color="fg.neutralMuted">
-              연결된 업체에서 Brit 잔액으로 포인트를 이용할 수 있어요.
+              {PARTNER_LINKS_SUBTITLE}
             </Text>
           </VStack>
 
@@ -37,18 +49,23 @@ const PartnerLinksActivity: ActivityComponentType<'PartnerLinks'> = () => {
             <Text textStyle="t4Regular" color="fg.neutralSubtle">
               불러오는 중…
             </Text>
-          ) : screen.items.length === 0 ? (
-            <VStack gap="x2" py="x10" align="center">
-              <Text textStyle="t5Bold" color="fg.neutral">
-                연결된 업체가 없어요
-              </Text>
-              <Text
-                textStyle="t4Regular"
-                color="fg.neutralSubtle"
-                align="center"
+          ) : isEmpty ? (
+            <VStack gap="x4" py="x8" align="center" width="full">
+              <VStack gap="x2" align="center" width="full">
+                <Text textStyle="t5Bold" color="fg.neutral">
+                  {PARTNER_LINKS_EMPTY_TITLE}
+                </Text>
+                <Text textStyle="t4Regular" color="fg.neutralSubtle" align="center">
+                  {PARTNER_LINKS_EMPTY_BODY}
+                </Text>
+              </VStack>
+              <BottomActionButton
+                size="large"
+                variant="neutralOutline"
+                onClick={screen.openApprove}
               >
-                업체에서 Brit 연결을 시작하면 여기에 나타나요.
-              </Text>
+                {PARTNER_LINKS_ADD_BY_CODE}
+              </BottomActionButton>
             </VStack>
           ) : (
             <VStack gap="x2" width="full">
@@ -68,14 +85,20 @@ const PartnerLinksActivity: ActivityComponentType<'PartnerLinks'> = () => {
             </VStack>
           )}
 
-          <VStack gap="x1" pt="x2" align="flex-start">
-            <TextLinkButton onClick={screen.openApprove}>
-              연결 코드로 업체 추가
-            </TextLinkButton>
-            <Text textStyle="t3Regular" color="fg.neutralSubtle">
-              업체 서비스에서 Brit 연결을 시작할 수도 있어요.
+          {!isEmpty ? (
+            <VStack gap="x1" pt="x2" align="flex-start">
+              <TextLinkButton onClick={screen.openApprove}>
+                {PARTNER_LINKS_ADD_BY_CODE}
+              </TextLinkButton>
+              <Text textStyle="t3Regular" color="fg.neutralSubtle">
+                {PARTNER_LINKS_ADD_HINT}
+              </Text>
+            </VStack>
+          ) : (
+            <Text textStyle="t3Regular" color="fg.neutralSubtle" align="center">
+              {PARTNER_LINKS_ADD_HINT}
             </Text>
-          </VStack>
+          )}
         </VStack>
       </ActivityScreenLayout>
 

@@ -1,15 +1,16 @@
+import { PARTNER_LINKS_MY_DETAIL } from '../../partners/copy'
+
 export type MyMenuIconId =
   | 'bell'
   | 'receipt'
-  | 'notification-settings'
   | 'lock'
+  | 'partners'
 
 export type MyMenuActivityName =
   | 'NotificationCenter'
   | 'Transactions'
-  | 'NotificationSettings'
   | 'AccountSettings'
-  | 'SecuritySettings'
+  | 'PartnerLinks'
 
 export type MyMenuItemConfig = {
   id: string
@@ -17,6 +18,8 @@ export type MyMenuItemConfig = {
   icon: MyMenuIconId
   activity: MyMenuActivityName
   params?: Record<string, string>
+  /** 고정 detail (동적 detailKey보다 우선하지 않음 — detailKey 없을 때 사용) */
+  detail?: string
   /** 동적 detail — useMyScreen에서 resolve */
   detailKey?: 'unreadCount'
   /** 탭급 화면은 replace(하단 nav와 동일), 설정류는 push */
@@ -45,12 +48,6 @@ export const MY_TRADE_MENU_SECTION: MyMenuSectionConfig = {
       activity: 'Transactions',
       navigationMode: 'replace',
     },
-    {
-      id: 'notification-settings',
-      title: '알림 설정',
-      icon: 'notification-settings',
-      activity: 'NotificationSettings',
-    },
   ],
 }
 
@@ -58,8 +55,15 @@ export const MY_SECURITY_MENU_SECTION: MyMenuSectionConfig = {
   header: '계정 및 보안',
   items: [
     {
+      id: 'partner-links',
+      title: '연결된 업체',
+      icon: 'partners',
+      activity: 'PartnerLinks',
+      detail: PARTNER_LINKS_MY_DETAIL,
+    },
+    {
       id: 'account-settings',
-      title: '계정 설정',
+      title: '설정',
       icon: 'lock',
       activity: 'AccountSettings',
     },
