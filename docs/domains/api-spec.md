@@ -27,7 +27,11 @@
 | 로그인 | `loginWithPassword` | `POST /v1/auth/login` (ACTIVE만) |
 | 토큰 갱신 | `refreshTokens` | `POST /v1/auth/refresh` |
 | 로그아웃 | `logout` | `POST /v1/auth/logout` |
+| 비밀번호 변경 | `changePassword` | `POST /v1/auth/password` (다른 기기 세션 종료) |
 | 거래 PIN 변경 | `changeTransactionPin` | `POST /v1/auth/pin` (가입 완료 아님) |
+| 거래 PIN 분실 재설정 | `verifyPinResetIdentity` / `resetTransactionPin` | `POST /v1/auth/pin/reset/verify-identity` · `POST /v1/auth/pin/reset` |
+| 아이디 찾기 | `findLoginId` | `POST /v1/auth/find-login-id` (마스킹 ID) |
+| 계좌 변경 신청 | `requestBankAccountChange` | `POST /v1/me/bank-accounts` (심사 대기) |
 | 세션 | `authSession.store` + JWT | Bearer accessToken |
 | 거래 진행 | `tradeSession.store` | `POST /v1/trade-orders`, `GET /v1/me/trades/active`, … |
 | 거래 상세 | `TradeDetailViewModel` | `GET /v1/trades/{id}` |
@@ -308,9 +312,39 @@ refresh는 회전됩니다.
 
 ---
 
+### `POST /v1/auth/password` (로그인 비밀번호 변경)
+
+로그인된 사용자가 현재 비밀번호를 확인한 뒤 새 비밀번호로 바꾼다.  
+성공 시 **현재 세션만 유지**하고 다른 기기 세션은 종료한다.  
+비로그인 복구(`POST /v1/auth/recovery`)와 별개다.
+
+`Authorization: Bearer {accessToken}`
+
+**Request**
+
+```json
+{ "currentPassword": "BritLogin!1", "newPassword": "BritLogin!2" }
+```
+
+**Response `200`**
+
+```json
+{ "success": true }
+```
+
+**Error `400`:**
+- `{ "code": "PASSWORD_INCORRECT", "message": "..." }` — 현재 비밀번호 불일치 (세션 유지)
+- `{ "code": "INVALID_PASSWORD", "message": "..." }` — 영문·숫자 포함 8~72자 미달
+- `{ "code": "SAME_PASSWORD", "message": "..." }` — 새 비밀번호 = 현재
+
+---
+
 ### `POST /v1/auth/pin` (거래 PIN 변경)
 
-가입 완료 API가 **아닙니다**. 로그인된 사용자의 거래 PIN 설정·변경용.
+가입 완료 API가 **아닙니다**. 로그인된 사용자가 **현재 PIN을 확인한 뒤** 새 PIN으로 바꾼다.  
+세션은 유지한다.
+
+`Authorization: Bearer {accessToken}`
 
 **Request**
 
@@ -324,8 +358,73 @@ refresh는 회전됩니다.
 { "success": true }
 ```
 
-**Error `400`:** `{ "code": "INVALID_PIN", "message": "..." }`
-**Error `423`:** `{ "code": "SENSITIVE_LOCKED", "message": "...", "lockedUntil": "..." }` (복구 쿨다운)
+**Error `400`:**
+- `{ "code": "INVALID_PIN", "message": "..." }` — 형식·동일 PIN
+- `{ "code": "PIN_INCORRECT", "message": "..." }` — 현재 PIN 불일치 (세션 유지, 실패 카운트)
+
+**Error `403`:** `{ "code": "PIN_LOCKED", "message": "...", "lockedUntil": "..." }`
+
+**Error `423`:** `{ "code": "SENSITIVE_LOCKED", ... }` — Recovery 연동 후 서버에서도 적용 예정. 현재는 FE `assertSensitiveActionAllowed` 선제 차단만.
+
+---
+
+### `POST /v1/auth/pin/reset/verify-identity` (거래 PIN 분실 — 신원 확인)
+
+로그인된 사용자가 **옛 PIN 없이** 신원을 확인한다.  
+`resolveIdentityUser` 결과가 **JWT `userId`와 일치**해야 한다. 세션 유지.
+
+`Authorization: Bearer {accessToken}`
+
+**Request** — `FindLoginIdDto`와 동일
+
+```json
+{
+  "phone": "01012345678",
+  "accountNumberLast4": "9012",
+  "name": "김브릿",
+  "birthDate": "1990-01-01"
+}
+```
+
+**Response `200`**
+
+```json
+{ "verified": true }
+```
+
+**Error `404`:** `{ "code": "PIN_RESET_FAILED", "message": "일치하는 계정을 찾지 못했어요." }` — 존재 여부 미노출
+
+---
+
+### `POST /v1/auth/pin/reset` (거래 PIN 분실 — 재설정)
+
+신원 재검증 후 새 PIN 해시로 갱신한다. **옛 PIN 불필요.** 세션 유지(revoke-all 없음).
+
+`Authorization: Bearer {accessToken}`
+
+**Request**
+
+```json
+{
+  "phone": "01012345678",
+  "accountNumberLast4": "9012",
+  "name": "김브릿",
+  "birthDate": "1990-01-01",
+  "newPin": "654321"
+}
+```
+
+**Response `200`**
+
+```json
+{ "success": true }
+```
+
+**Error `400`:** `{ "code": "INVALID_PIN", "message": "..." }` — `newPin`이 `^\d{6}$`가 아님
+
+**Error `404`:** `{ "code": "PIN_RESET_FAILED", "message": "일치하는 계정을 찾지 못했어요." }`
+
+**후속(범위 밖):** rate limit · `SENSITIVE_LOCKED` 쿨다운
 
 ---
 
@@ -353,6 +452,35 @@ await supabase.auth.signInWithPassword({
 ```ts
 await supabase.auth.registerPasskey()
 ```
+
+---
+
+### `POST /v1/auth/find-login-id` (아이디 찾기)
+
+비로그인. 휴대폰·이름·생년월일·계좌 끝 4자리로 조회해 **마스킹된 loginId만** 반환한다.  
+비밀번호 재설정(`POST /v1/auth/recovery`)과 별개. 세션·쿨다운 없음.
+
+**Request**
+
+```json
+{
+  "phone": "01012345678",
+  "accountNumberLast4": "9012",
+  "name": "김브릿",
+  "birthDate": "1990-01-01"
+}
+```
+
+**Response `200`**
+
+```json
+{ "loginIdMasked": "br***01" }
+```
+
+**Error `404`:** `{ "code": "LOGIN_ID_LOOKUP_FAILED", "message": "일치하는 계정을 찾지 못했어요." }`  
+(존재 여부·어느 필드 불일치인지 미노출)
+
+계좌 검증: ACTIVE 계좌 복호화 후 끝 4자리 비교 (`account_number_masked` 문자열 비교 아님).
 
 ---
 
@@ -398,6 +526,39 @@ OCTOMO만으로 비밀번호를 재설정하지 않습니다. 최소 2요소.
 ```
 
 Fixture: [docs/fixtures/users.json](../fixtures/users.json)
+
+---
+
+### `POST /v1/me/bank-accounts` (계좌 변경 신청)
+
+ACTIVE 사용자가 거래 PIN 확인 후 새 계좌를 `PENDING_APPROVAL`로 신청한다.  
+기존 ACTIVE 계좌는 유지되어 심사 중에도 거래 가능. 예금주는 서버 `profile.name`.
+
+`Authorization: Bearer {accessToken}`
+
+**Request**
+
+```json
+{ "pin": "123456", "bankCode": "090", "accountNumber": "123456789012" }
+```
+
+**Response `200`**
+
+```json
+{
+  "id": "bank-pending-1",
+  "status": "PENDING_APPROVAL",
+  "bankCode": "090",
+  "accountNumberMasked": "****9012"
+}
+```
+
+**Error:** `PIN_INCORRECT` · `PIN_LOCKED` · `BANK_ACCOUNT_CHANGE_PENDING`(409) · `INVALID_BANK_CODE` · `ACCOUNT_NUMBER_TAKEN`
+
+### Admin 계좌 변경 심사
+
+- `POST /v1/admin/users/:userId/bank-accounts/:bankAccountId/approve` — 새 ACTIVE · 이전 ACTIVE → **RETIRED**
+- `POST /v1/admin/users/:userId/bank-accounts/:bankAccountId/reject` — `{ "reason": "..." }` · 이전 ACTIVE 유지
 
 ---
 
@@ -1048,6 +1209,44 @@ Fixture: [docs/fixtures/trades/history.json](../fixtures/trades/history.json)
 ```
 
 Fixture: [docs/fixtures/profile-authenticated.json](../fixtures/profile-authenticated.json)
+
+---
+
+### `GET /v1/me/notification-preferences`
+
+계정 단위 Web Push preference. 행이 없으면 전부 `true`를 반환한다 (인앱 알림함과 무관).
+
+**Response `200`**
+
+```json
+{
+  "tradePush": true,
+  "disputePush": true,
+  "registrationPush": true
+}
+```
+
+| 필드 | 매핑 이벤트 |
+|------|-------------|
+| `tradePush` | `TRADE_*` |
+| `disputePush` | `DISPUTE_*` |
+| `registrationPush` | `USER_REGISTRATION_APPROVED` · `USER_REGISTRATION_REJECTED` |
+
+꺼진 카테고리는 outbox가 `SKIPPED` + `lastError=PREFERENCE_DISABLED`. 미매핑 이벤트(관리자 가입요청·파트너 연결 등)는 필터 없음.
+
+### `PATCH /v1/me/notification-preferences`
+
+부분 갱신 후 전체 반환. upsert.
+
+**Request**
+
+```json
+{
+  "tradePush": false
+}
+```
+
+**Response `200`** — GET과 동일 shape.
 
 ---
 

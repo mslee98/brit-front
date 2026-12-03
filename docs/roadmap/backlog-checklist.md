@@ -1,8 +1,12 @@
 # Brit 미비 작업 체크리스트
 
 작성일: 2026-10-17  
-범위: `brit-front` + `brit-api` (코드·문서 기준)  
-목적: 큰 틀 우선순위와 현재 단계 미비를 한눈에 본다. 진행되면 이 문서의 체크만 갱신한다.
+갱신: 2026-12-03  
+범위: `brit-front` + `brit-api` + `brit-admin` (코드·문서 기준)  
+목적: 큰 틀 우선순위와 현재 단계 미비를 한눈에 본다. 진행되면 이 문서의 체크만 갱신한다.  
+**다음 작업 큐:** [§10](#10-추천-진행-순서--다음-큐) · 알림 라우팅 SoT: [`docs/domains/notifications.md`](../domains/notifications.md) §3-2·§3-3.  
+**소비자 FE 작은 블록 SoT:** [`fe-consumer-gaps.md`](./fe-consumer-gaps.md) (FE-B1…B13)  
+**Admin 워크벤치 SoT:** [`brit-admin/docs/ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md) (AD-*)
 
 범례
 
@@ -21,7 +25,10 @@
 | 2 | **앱 설치 가이드** | 텍스트 설치 UX는 있음. OS별 시각 가이드·문서 정리가 남음 |
 | 3 | **업체 연결** | 범용 **연결 모드** 확정(§5.0): 업체 회원 유지 + BRIT 팝업 인증·code만 반환. IdP/iframe은 비기본. Intent·D13은 후속 |
 
-현재 단계에서 같이 메울 것: 계정 변경 API, 거래내역 실연동, 알림 UX, 패스키(P2).
+**최근 완료 (2026-11-25):** 알림 UX §6-1 · SEC-B1…B14 · **AC-1~4** · **NT-11** · **TQ-0** + Gate3 · **TQ-1** Postgres Int (`test:int` 8 green) · **Admin ops 백로그 문서**(AD-*).  
+**최근 FE (2026-12):** 아이디/비번 찾기 draft(스텝 리마운트)·`lockedUntil` draft · 전수 리뷰 → [`fe-consumer-gaps.md`](./fe-consumer-gaps.md).  
+**지금 메울 것:** **TQ-2…3** · **AD-*** · 소비자 앱은 **FE-B1**부터([`fe-consumer-gaps.md`](./fe-consumer-gaps.md)) · NT-9 · AC-3 reset(FE-B5→API).  
+**미룸:** 패스키(P2), EX-6 호가, Store/Community, 앱 내 `features/merchant/` CHARGE UI.
 
 ---
 
@@ -34,7 +41,7 @@
 | EX-1 | 홈 「거래소」진입 | `[x]` | FE | 퀵액션 → `Market` Activity | — |
 | EX-2 | 마켓 요약 API | `[x]` | API | `GET /v1/market/summary` (주문 수·총 Coin) | — |
 | EX-3 | 공개 매도 목록 API | `[x]` | API | `seller` 통계(거래·완료율·분쟁·신규) 포함 | 정렬 쿼리·min/max는 후속 |
-| EX-4 | 거래소 화면 | `[x]` | FE | 카드+통계 한 줄·정렬칩·Buy/Sell·Apply 합류 | min/max 필터·검색·이전거래 배지(viewer)는 후속 |
+| EX-4 | 거래소 화면 | `[x]` | FE | 카드+통계·정렬·Apply · **판매 CTA**(FE-B2 완료, 모드칩 제거) | min/max·더보기=**FE-B10·B11**. viewer 배지는 후속 |
 | EX-5 | 매칭 vs 마켓 분리 | `[x]` | DOC/FE | 거래소 카피·Market API / candidates 분리 | — |
 | EX-6 | 양측 호가/depth | `[ ]` | API/FE | 없음 (Phase 2 개념) | 이번 큰 틀 밖. 필요 시 별도 |
 
@@ -70,12 +77,12 @@
 | MC-1b | 업체 등록·담당자 Admin | `[x]` | API/Admin | `PartnersModule` + `/partners` 화면 | — |
 | MC-1c | Client 발급 | `[x]` | API/Admin/Partner | Admin 발급·회전·폐기 + 포털 「연동」 Sandbox 셀프 발급·재발급 (OWNER) | Production 발급 요청 흐름 |
 | MC-1d | 수수료 정책·포털 골격 | `[x]` | API/Admin/Partner | exchanges/fees 스키마 + `/partner/*` + `brit-partner` | CHARGE 연동 시 실데이터 |
-| MC-2 | CHARGE / REDEEM API | `[~]` | API | B3 sync + B4-1 잠금 + B4-2 Operations + B4-3 settle | **B4-4…:** Worker·Webhook · **B5:** REDEEM Embed |
+| MC-2 | CHARGE / REDEEM API | `[~]` | API | B4/B5 · Gate1–3 · **TQ-1 Int 완료** | **TQ-2…5** settle·Ops·E2E · Production ON은 TQ-2·3 후 |
 | MC-3 | Merchant 프론트 feature | `[~]` | FE | Embed PIN → `PAYMENT_PROCESSING` 표시(B4-1/2). 수수료 미표시. `features/merchant/` 없음 | 앱 내 사용처/내역 보강 |
-| MC-4 | 홈 「사용처」 | `[~]` | FE | 퀵액션이 **My**로 간다 | 사용처/가맹 목록 또는 안내 |
+| MC-4 | 홈 「사용처」→ 재정의 | `[x]` | FE | 홈=고객센터. 연결=**My·설정 → PartnerLinks**(FE-B4: 숏컷·카피·빈 CTA) | 앱 내 CHARGE·홈 사용처 복귀 금지 |
 | MC-5 | 업체 SDK + 설치 가이드 | `[x]` | DOC/Sample | `@brit/sdk` ESM+IIFE · 샘플 · README · **§6.5 최종 DX 문서(D25)** | 패키지를 `openCharge`/`openRedeem`로 수렴 · npm/CDN 게시는 후속 |
 | MC-6 | 업체 파트너 페이지 | `[~]` | FE | `brit-partner` 대시보드·수수료·전환·연동 키·`setup` | Production 발급 요청 등 |
-| MC-7 | `canUsePartnerExchange` | `[~]` | FE/API | 타입·목 필드만 | 실권한·실기능 |
+| MC-7 | `canUsePartnerExchange` | `[~]` | FE/API | 타입·목 필드만 | UI 가드 **FE-B8**. 실권한 API와 맞춤 |
 | MC-P0 | MVP 직후 보완 블록 문서화 | `[x]` | DOC | 본 표·`merchant.md` §18 | — |
 | MC-P1 | 전환 안전성 | `[x]` | API | ACTIVE 재검사 + 멱등 user/link 일치 | — |
 | MC-P2 | 온보딩 readiness | `[x]` | API/Admin/Partner | dashboard `setup` | — |
@@ -90,7 +97,7 @@
 **완료 기준 (1차 온보딩):** 관리자가 업체 등록·담당자 연결까지 한다.  
 **완료 기준 (1차 문서·제품 CHARGE):** 업체가 Brit에 붙는 순서와 CHARGE/REDEEM 원장 1건.  
 **완료 기준 (연결 계약):** MC-P4 + §5.2.1(MC-P9 P9-1…7)/§5.2.2 정책.  
-**다음 구현 후보:** B4-4 Worker/대사 → B4-5 Webhook → B5 `openRedeem` Embed.  
+**다음 구현 후보:** **TQ-2** settle 복구 → TQ-3 Ops/게이트 ON 검증 (`merchant.md` §18.2). ~~TQ-1~~ 완료.  
 **파트너 DX SoT:** `docs/domains/merchant.md` §6.5 · D25.  
 **사업·장부 기준:** `docs/architecture/brit-ecosystem-v1.md` (D19–D24는 확정 전 구현 금지. B4 CHARGE와 병행 문서만).
 
@@ -102,12 +109,14 @@
 
 | ID | 항목 | 상태 | 범위 | 현재 | 해야 할 일 |
 |----|------|------|------|------|------------|
-| AC-1 | 비밀번호 변경 UI | `[~]` | FE | 화면 있음 → `준비 중이에요` | `PATCH/POST` 비밀번호 API + 연동 |
-| AC-2 | 계좌 변경 UI | `[~]` | FE | pin→bank→account 플로우 | ACTIVE 후 계좌 변경·심사 API |
-| AC-3 | 거래 PIN 변경/재설정 | `[~]` | FE | 입력 플로우. API 함수만 있고 미연결 | PIN 변경 API + 화면 연결 |
-| AC-4 | 아이디 찾기 | `[~]` | FE | verify 후 snackbar | 조회 API |
+| AC-1 | 비밀번호 변경 UI | `[x]` | API/FE | `POST /v1/auth/password` + ChangePassword 연동 · 다른 기기 세션 종료 | — |
+| AC-2 | 계좌 변경 UI | `[~]` | API/FE/Admin | 사용자 FE + Admin 큐/상세/KPI(**AD-1**) 완료 · **알림은 AD-8** | TradeSettings 배지 후속 · 알림 AD-8 |
+| AC-3 | 거래 PIN 변경/재설정 | `[x]` | API/FE | change ✅ · reset Nest+FE **FE-B5b ✅** | rate limit·SENSITIVE는 후속 |
+| AC-4 | 아이디 찾기 | `[x]` | API/FE | `POST /v1/auth/find-login-id` · 마스킹 ID · draft 유지 | rate limit은 후속 |
+| AC-4b | 비밀번호 재설정 | `[~]` | FE/API | 단계별 API + draft/`lockedUntil` · CS 안내 시트 **FE-B6 ✅** | DB `sensitive_actions_locked_until` 후속 · 실 CS URL 후속 |
 | AC-5 | AccountSettings 로그아웃 | `[x]` | FE | logout / logout-all 연결 | — |
 | AC-5b | 로그인 기기 목록 | `[x]` | API/FE | `GET/DELETE /v1/me/sessions` · SecuritySettings | IP·UA·개별/다른 기기 종료 |
+| AC-5c | 설정 허브 IA | `[x]` | FE | 허브 → 보안/거래/업체/알림 분리 | TradeSettings 신설, `/my/security`·`/my/notifications` |
 | AC-6 | 패스키 로그인 | `[ ]` | FE/API | `PASSKEY_LOGIN_ENABLED=false`, mock | WebAuthn 등록·로그인 (P2) |
 | AC-7 | 패스키 관리 | `[~]` | FE | SecuritySettings UI 골격 | Nest `user_passkeys` + API |
 
@@ -126,7 +135,7 @@
 | TX-3 | history P2P 필터 | `[x]` | API | 통합 API의 `type`/`status` 필터로 대체. `coins/history`는 원장 조회용으로 유지 | — |
 | TX-4 | FE mock 제거 | `[x]` | FE | API 연동 + 로딩/오류/빈 상태·더 보기. mock은 `VITE_USE_MOCK`에서만 | — |
 | TX-5 | 상세 보조 필드 | `[x]` | API/FE | 상대(마스킹)·은행/계좌(마스킹)·포인트·환율·진행 기록 `timeline` | — |
-| TX-6 | 문의하기 | `[ ]` | FE | snackbar만 | CS/문의 연결 |
+| TX-6 | 문의하기 | `[ ]` | FE | 상세 CTA → CS 헬퍼 미배선 | **FE-B7** (`openSupportContact`). 가이드·채팅은 [`support.md`](../domains/support.md) |
 | TX-7 | 화면 실검증 | `[~]` | FE | 2026-11-07 브라우저: 10·11월 데이터, 취소 행 취소선, 유형 칩, 목록↔달력, 날짜 선택→그 날 목록·해제, 상세 진행 기록, 분석, 월 화살표 | 「더 보기」는 한 달 30건 넘는 데이터가 없어 화면 미확인(API 2페이지는 확인). 충전·환전 행은 데이터 없음 |
 
 관련: `features/transactions/`, `docs/domains/transactions.md`, `brit-api/docs/p0/p0-transactions.md`
@@ -145,26 +154,73 @@
 | NT-6 | 알림 센터 UX | `[x]` | FE | 날짜 묶음·아이콘·필터(전체/안 읽음/확인 필요)·처리 상태·빈 상태·모두 읽음·보관 | 문구 보강은 NT-10 |
 | NT-7 | 알림 화면 실검증 | `[x]` | FE | 2026-11-07 브라우저 확인: 목록·필터 3종·빈 상태·더 보기(날짜 묶음 이어짐)·보관 시트 열기/닫기·탭→읽음+딥링크·헤더 뒤로/브라우저 뒤로 복귀 후 재조회. 「⋯」가 행 버튼 `::after`에 가려지던 문제 수정 | 「보관하기」 실제 실행은 데이터 보존을 위해 미실행 |
 | NT-8 | 양쪽 알림 기존 데이터 | `[x]` | API | **백필 안 함 (결정 2026-11-07).** 수정 전 양쪽 알림은 한쪽 수신자만 있다. 지난 알림을 소급 발송하면 오래된 알림이 「새 알림」으로 뜨고, 거래 상태는 거래 화면에서 확인 가능 | 운영 데이터 이관 시 재검토 |
-| NT-9 | 전환 중 화면 이동 실검증 | `[~]` | FE | 진입 전환 중 뒤로·퇴장 중 push 지연, 알림→거래→뒤로(헤더·브라우저) 확인 | MatchingWaiting back guard는 구매 주문을 새로 만들어야 해서 미확인 |
+| NT-9 | 전환 중 화면 이동 실검증 | `[~]` | FE | 알림→거래→뒤 확인. QA표는 `notifications.md` §3-3 | MatchingWaiting(5·6) 실기기 미실행 시 `[~]` 유지 |
 | NT-10 | 알림 문구·메타 보강 | `[x]` | API | 구매 신청·수락·취소 본문을 다음 행동 위주로 변경(「시간 안에 수락하면 거래가 시작돼요」 등). 문구는 수신자별로 저장되므로 이전 알림은 예전 문구 그대로 | — |
+| NT-11 | 알림 설정 2층 UI | `[x]` | FE/API | Brit 알림(`user_notification_preferences` · GET/PATCH · outbox SKIPPED) + 이 기기 구독 분리 | 기기 목록 UI |
 
 관련: `features/notifications/`, `brit-api/.../notifications/`, `docs/domains/notifications.md`, `brit-api/docs/p0/p0-notifications.md`
 
 ---
 
-## 7. 기타 남은 제품 갭
+## 6-1. 알림·딥링크 UI/UX (상태 인지 라우팅)
+
+완료: 2026-11-25.  
+알림 탭이 **발송 시점 deepLink만** 따라가면 종료·만료 건도 진행 중 화면으로 가던 문제를 type×actionState 라우팅으로 고쳤다.  
+라우팅 SoT: [`docs/domains/notifications.md`](../domains/notifications.md) §3-2 · 스택 QA: §3-3.
+
+| ID | 항목 | 상태 | 범위 | 핵심 구현 |
+|----|------|------|------|-----------|
+| UX-N1 | 종료 거래 → 거래내역 상세 | `[x]` | API/FE | `/transactions/detail/trade-{id}` + FE type 호환 |
+| UX-N2 | 만료 업체연결 → 종료 화면 | `[x]` | FE | sessionId 실패 시 PIN 없이 `done` · DONE → PartnerLinks |
+| UX-N3 | 구매신청·SellOrderDetail 시트 | `[x]` | FE | SellOrderDetail에서 자동 open 억제 · `sheetExplicitOpen` |
+| UX-N4 | type×actionState 라우팅 | `[x]` | FE | `resolveNotificationDestination` · Inbox/푸시 통일 · none 스낵바 |
+| UX-N4b | 구매신청 DONE · 허브 보강 | `[x]` | FE | `enrichSellRequestDestination` (404 스낵바 · IN_PROGRESS→Trade) |
+| UX-N5 | 취소·만료·분쟁종료 deepLink | `[x]` | API/FE | N1과 동일 |
+| UX-N6 | deepLink 정규화 | `[x]` | FE | `parseDeepLinkParts` |
+| UX-N7 | 알림→화면 스택 체감 | `[x]` | FE/DOC | §3-3 QA표. NC `replace` 금지 |
+| UX-N8 | 배너 vs Inbox | `[x]` | DOC/FE | 배너도 resolve · 홈 시트 vs Inbox(N3) 문서화 |
+
+**코드 진입점:** `features/notifications/utils/resolveNotificationDestination.ts` · `enrichSellRequestDestination.ts` · `navigateDestination.ts` · `GlobalActiveTradeBanner` · `GlobalSheetHost`.  
+**잔여(알림):** NT-9 MatchingWaiting 실기기 QA · (선택) N4b 2차 SellOrderDto.`tradeId` → 종료 허브에서 TransactionDetail · 기기 목록 UI.
+
+---
+
+## 7. 머니 플로우 하드닝 (보안·자금)
+
+SoT: [`brit-api/docs/p0/security-money-flow-hardening.md`](../../../brit-api/docs/p0/security-money-flow-hardening.md). 작은 블록(B1…)으로만 진행. 상세·Done 기준은 그쪽.
+
+| ID | 항목 | 상태 | 범위 | 한 줄 |
+|----|------|------|------|--------|
+| SEC-B1 | 레거시 `POST /match` 차단 | `[x]` | API | `MATCH_ENDPOINT_RETIRED` (410) |
+| SEC-B2 | 쌍방취소 중 confirm 차단 | `[x]` | API | `TRADE_CANNOT_CONFIRM_DURING_CANCELLATION` |
+| SEC-B3 | Intent authorize 원자 전이 | `[x]` | API | 조건부 UPDATE + hold 재시도 |
+| SEC-B4 | Embed Intent 소유권 | `[x]` | API | get/status/cancel 링크 강제 |
+| SEC-B5 | Production URL SSRF 가드 | `[x]` | API | 169.254·메타데이터·CGNAT |
+| SEC-B6 | CANCELLED Sell release 부활 방지 | `[x]` | API | accept 가드 + 지갑 unlock |
+| SEC-B7 | rematchCount 증가 | `[x]` | API | maxRematchCount 실효 |
+| SEC-B8 | Apply origin 서버 결정 | `[x]` | API | body.origin 무시 |
+| SEC-B9 | 동시 Buy 상한 | `[x]` | API | `ACTIVE_BUY_ORDER_EXISTS` |
+| SEC-B10 | 분쟁 증빙 authz 순서 | `[x]` | API | 저장 전 당사자 검사 |
+| SEC-B11 | sample 세션·레거시 charge | `[x]` | Sample | Bearer + 410 |
+| SEC-B12 | selectMatch 본문 삭제 | `[x]` | API | p0-5 Apply 중심. `/match` 410 유지 |
+| SEC-B13 | Embed 계정 확인 게이트 | `[x]` | FE | `useEmbedAccountConfirmation` (R12 스토리지 공유는 잔존) |
+| SEC-B14 | 입금 명예 시스템 정책 | `[x]` | DOC | `trade-payment-honor-system.md` |
+
+---
+
+## 8. 기타 남은 제품 갭
 
 | ID | 항목 | 상태 | 메모 |
 |----|------|------|------|
-| OT-1 | Store / Community | `[ ]` | 플레이스홀더 “준비 중” |
-| OT-2 | Split 진행률 UI | `[ ]` | 문서상 “3건 중 2건” 위젯 미구현 |
-| OT-3 | trade→home wallet 결합 | `[~]` | overview상 `features/wallet/` 분리 예정 |
+| OT-1 | Store / Community | `[ ]` | 플레이스홀더 “준비 중” (P2) |
+| OT-2 | Split 진행률 UI | `[~]` | `SplitTradeDashboard` 존재. Compose↔HTTP 분할 등록·고도화는 D23/에픽. FE-B* 밖 |
+| OT-3 | trade→home wallet 결합 | `[~]` | 표시 정합 **FE-B9**. `features/wallet/` 폴더 분리는 잔여 |
 | OT-4 | 분쟁 당사자 증빙 HTTP | `[~]` | 서비스 있음, 사용자 controller 미노출(관리자만) |
 | OT-5 | seller-accept 문서 | `[x]` | `trade-seller-accept-flow.md` 헤더를 Apply/Accept 구현 상태로 맞춤 |
 
 ---
 
-## 8. 코드 품질 경고 (기존 부채)
+## 9. 코드 품질 경고 (기존 부채)
 
 2026-11-07 기준 측정. 대부분 이번 작업 이전부터 있던 항목이다. 새 코드는 이 경고를 늘리지 않는다.
 
@@ -181,32 +237,101 @@
 
 ---
 
-## 9. 추천 진행 순서
+## 9b. Admin 운영 워크벤치 (AD-*)
 
-```text
-1) 거래소 1차 — 완료 (EX-1~5). 후속: 금액 필터·페이지네이션
+SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md).  
+요지: API 대비 **계좌 변경 승인 UI·업체 Exchange/정산·매칭 대시보드·실시간 알림**이 비어 있음. Inbox/User360처럼 워크벤치로 모은다.
 
-2) 현재 단계 메움 (병렬 가능)
-   거래내역 실연동 — 완료 (TX-1~5). 후속: TX-6 문의, TX-7 더 보기·충전/환전 실데이터 확인
-   AC-1~5 계정 변경 API
-   NT-9 MatchingWaiting back guard (NT-10 완료) · NT-2 스와이프 삭제(보류)
-   QA-5 spec 타입 오류 → QA-2·3 포맷 기준 → QA-1·4 lint (기능 작업과 분리)
-   QA-8 SEED 메이저 업그레이드 (별도 브랜치, 화면 전반 재검증)
+| ID | 항목 | 상태 | 우선 | 범위 | 한 줄 |
+|----|------|------|------|------|--------|
+| AD-1 | 계좌 변경 Admin 완결 | `[x]` | P0 | API/Admin | 큐·상세·KPI·snapshot 분리 완료 · 알림은 AD-8 |
+| AD-2 | ops-summary · HeaderMetrics 확장 | `[ ]` | P0 | API/Admin | 계좌대기·대사대기 등 큐 KPI |
+| AD-3 | 업체 Exchange 목록 탭 | `[ ]` | P0 | API/Admin | `listExchanges` Admin 노출 |
+| AD-4 | 사용자–업체 연결 실연동 | `[x]` | P0 | API/Admin | 양측 GET·탭/위젯 완료 · 생성/해제 UI 후속 |
+| AD-5 | 운영 홈 대시보드 | `[ ]` | P1 | API/Admin | `/` KPI+큐 · 오늘 매칭/금액 |
+| AD-6 | 전역 업체 현황 | `[ ]` | P1 | API/Admin | 미정산·오늘 전환 TOP |
+| AD-7 | Fee Accrual 목록·정산 | `[ ]` | P1 | API/Admin | accrued KPI → 원장 UI |
+| AD-8 | 알림 이벤트·deep-link | `[ ]` | P1 | API/Admin | 계좌·대사·Job → 벨 라우팅 |
+| AD-9 | 라이브 매칭·거래 보드 | `[ ]` | P2 | API/Admin | 폴링→WS |
+| AD-10 | 업체 자산·게이트 UI | `[ ]` | P2 | Admin | assets·환경·플래그 표시 |
+| AD-11 | Admin 공통 realtime | `[ ]` | P2 | API/Admin | 분쟁 외 채널 |
+| AD-12 | Macros/Tags/Roles | `[~]` | P2 | Admin | 샘플 명시 완료(네비·DataNotice) · 실연동 후순위 |
 
-3) 앱 설치 가이드 보강
-   IN-4·5 (시각 + 문서)
-
-4) 업체 큰 틀
-   MC-5 문서/SDK → MC-1·2 API → MC-3·6 제품
-
-5) P2
-   AC-6·7 패스키, EX-6 호가, OT-1 Store/Community
-```
+**권장 순서:** AD-1 → AD-2 → AD-3 → AD-4 → AD-5… (상세 의존은 SoT §7). TQ-2/3과 병행 가능.
 
 ---
 
-## 10. 체크 갱신 규칙
+## 10. 추천 진행 순서 · 다음 큐
+
+갱신: 2026-12-03. 새 세션은 **트랙을 고른 뒤** 해당 큐의 맨 위부터 잡는다.
+
+### 이미 닫힌 큰 덩어리
+
+```text
+거래소 1차 EX-1~5 · 머니 SEC-B1~B14 · 거래내역 TX-1~5
+알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
+설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
+아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
+```
+
+### 트랙 A — API / Admin (인프라·운영)
+
+| 순위 | ID | 작업 | 비고 |
+|------|-----|------|------|
+| 1 | **TQ-2…3** | settle 복구 · Ops/게이트 | MC-2. Production ON 전 |
+| 2 | **AD-*** | Admin 워크벤치 | SoT `ops-workbench-backlog.md` |
+| 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
+
+### 트랙 B — 소비자 FE 작은 블록 (권장: 한 세션 = 한 블록)
+
+SoT: [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). **다음 착수: FE-B7**.
+
+| 순위 | ID | 작업 | 백로그 |
+|------|-----|------|--------|
+| — | ~~FE-B1~~ … ~~FE-B6~~ | … · CS 안내 시트 | 2026-12 완료 |
+| 1 | **FE-B7** | 거래 상세 문의하기 | TX-6 |
+| 2 | **FE-B8** | canTrade / 환전 권한 UI | MC-7 |
+| 3 | **FE-B9** | 홈 지갑 sellable 표시 | OT-3 |
+| 4 | **FE-B10** | 거래소 금액 필터 | EX-4 |
+| 5 | **FE-B11** | 거래소 더 보기 | EX-4 |
+| 6 | **FE-B12** | SellOrderRow 정리 | — |
+| 7 | **FE-B13** | UserSummary 수렴 | — |
+
+트랙 A와 B는 **병행 가능**. FE만 손볼 세션은 **B7**부터.
+
+### 병렬·별도 브랜치 (기능과 섞지 않음)
+
+```text
+QA-5 API spec 타입 → QA-2·3 prettier → QA-1·4 eslint
+QA-8 SEED 메이저 업그레이드
+IN-4 설치 가이드 시각 자료
+```
+
+### P2 / 보류
+
+```text
+AC-6·7 패스키 · EX-6 호가 · OT-1 Store/Community
+OT-2 Split Compose↔HTTP · D23 · features/merchant 앱 내 CHARGE
+NT-4 SSE Redis · MC-P3 D13 · N4b 2차(SellOrder.tradeId→내역)
+NT-2 스와이프 보관 (SEED 부재로 보류)
+AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
+고객센터 MVP: 허브+가이드 엔진+login/PIN 트리 (FE-CS-MVP) — support.md §0
+고객센터 후속: 실채팅·Admin Conversation·하단 탭·나머지 트리
+```
+
+### 새 에이전트 핸드오프 메모
+
+1. 큰 틀 SoT는 **이 파일**. 소비자 FE 미비는 [`fe-consumer-gaps.md`](./fe-consumer-gaps.md). 알림 라우팅은 `notifications.md` §3-2·§3-3.  
+2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
+3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
+4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
+5. API/Admin 다음: **TQ-2** 또는 **AD-***. 소비자 앱: **FE-B7** → **FE-CS-MVP** (`support.md` §0).
+
+---
+
+## 11. 체크 갱신 규칙
 
 - 화면/API가 main에 머지되면 해당 행을 `[x]` 또는 `[~]`로 바꾼다.
 - 큰 틀 1차 완료 기준을 만족하면 섹션 상단에 `완료: YYYY-MM-DD`를 적는다.
 - API만 있고 FE가 없으면 `[~]`로 두고 “FE 연동”을 남긴다.
+- §10 다음 큐는 작업 착수·완료 시 순위를 다시 맞춘다.

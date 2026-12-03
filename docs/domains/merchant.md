@@ -1,6 +1,6 @@
 # Merchant Domain (Phase 2 — C2B)
 
-> **문서 상태:** Draft v1.6  
+> **문서 상태:** Draft v1.8  
 > **대상:** BRIT 사용자·운영자·제휴 업체 개발자·업체 관리자  
 > **목적:** 외부 업체와 BRIT MS의 연결, 충전, 환전, 수수료, 정산 및 운영 정책을 정의한다.  
 > **설계 기준:** 기존 C2C 거래 도메인과 독립적으로 운영하며, 사용자 Coin/MS 원장은 재사용한다.  
@@ -8,7 +8,10 @@
 > **v1.3:** 파트너 SDK 최종 DX — `openCharge` / `openRedeem` · Operations API · Integration Kit (§6.5 · D25)  
 > **v1.4:** CHARGE 금액은 파트너 확정이 아니라 Embed에서 잔액 확인 후 lock (§6.4 · §7 · D26)  
 > **v1.5:** CHARGE 자산·동시성 상세(§8.8) · B5-0 REDEEM 한도 예약·`ASSET_LOCKED` 의미 고정(§8.7·§12·§18)  
-> **v1.6:** B4↔B5 최종 검토 — `locked_balance`=여력 예약(≠MS 잠금) · 업체 지갑 공통 한도 공식(§12.7) · 예약 생명주기·원장(§12.6.8)
+> **v1.6:** B4↔B5 최종 검토 — `locked_balance`=여력 예약(≠MS 잠금) · 업체 지갑 공통 한도 공식(§12.7) · 예약 생명주기·원장(§12.6.8)  
+> **v1.7:** Production CHARGE/REDEEM 게이트 — Intent 조기 차단 · Operations 방어선 · env 플래그 개방(§8.9)  
+> **v1.8:** B4/B5 테스트·품질 갭 고정 · TQ 백로그·우선순위(§18.2) · §12.6.7 검증 수준 표기  
+> **v1.8.1:** TQ-1 Postgres Integration (`docker-compose.test.yml` · `npm run test:int`) — §12.6.7 #4–8 Int · §18.2 현황 갱신
 
 **관련 문서**
 - 생태계 v1: `docs/architecture/brit-ecosystem-v1.md`
@@ -611,7 +614,7 @@ iframe의 인증 세션이 항상 유지된다고 가정하지 않는다. Hosted
 4. (CHARGE) 요청 업체·Brit 차감·받을 포인트 확인. **(REDEEM · B5-4)** 금액 입력 없음 — create 시 고정 금액만 확인(차감 포인트 / 받을 Brit). 「승인 = 업체 차감 요청 · MS는 최종 완료 후」. 수수료는 사용자 Embed에 표시하지 않음. Intent 승인 기한은 임박 시에만 노출
 5. CHARGE 「충전 승인하기」 시 `POST …/lock` → PIN. REDEEM은 lock 없이 PIN → `beginRedeemHold`. lock/금액 변경 불가(바꾸려면 취소 후 새 Intent)
 6. 처리 진행·완료·실패·**확인 중(pendingReview)** 안내 (`PAYMENT_PROCESSING` 중 팝업 닫아도 서버 SoT 유지 · 최종은 status/Webhook). 폴링 한도 초과는 실패가 아니다 (§8.4 Embed 결과 UX).
-7. **신규 REDEEM 게이트:** Production Client는 Intent create·authorize 전 차단(Sandbox만 시작). 이미 `PAYMENT_PROCESSING`인 건 STATUS/settle 복구 유지.
+7. **Production 게이트(§8.9):** Production Client는 CHARGE·REDEEM 모두 Intent create·authorize 전 차단(Sandbox만 시작, 또는 env 플래그 ON). 이미 `PAYMENT_PROCESSING`인 건 STATUS/settle 복구 유지.
 
 업체가 사용자 BRIT 잔액을 직접 조회하는 API는 MVP에서 제공하지 않는다. 잔액·금액 입력은 **BRIT Hosted UI** 책임이다.
 
@@ -1019,7 +1022,7 @@ B3에서는 BRIT 원장 완료와 업체 포인트 적립 시점이 어긋날 �
 #### 공식 목표 흐름 (B4 · 모델 A · 현재 SoT)
 
 > **코드 SoT:** B4-1…6 구현. Embed `authorize` → 잠금+job → Worker CREDIT/STATUS → settle → Webhook Delivery · Admin 운영 대사.  
-> B3 동기 CHARGE·`confirm`은 PoC로 남을 수 있으나 **제품 경로는 아래 표**다. Production CREDIT 게이트는 후속.
+> B3 동기 CHARGE·`confirm`은 PoC로 남을 수 있으나 **제품 경로는 아래 표**다. Production Operations 게이트는 §8.9.
 
 | 단계 | 주체 | 처리 | 데이터 |
 |---|---|---|---|
@@ -1032,7 +1035,7 @@ B3에서는 BRIT 원장 완료와 업체 포인트 적립 시점이 어긋날 �
 | 9 | BRIT | Intent를 Exchange 확정에 **투영** (`COMPLETED`) | Intent |
 | 10 | BRIT | 완료 Webhook Outbox · 전송 | `partner_webhook_deliveries` |
 
-**Sandbox:** Operations CREDIT는 SANDBOX Client만 실제 호출한다. Production CREDIT는 게이트 전까지 비활성.  
+**Sandbox / Production:** Operations CREDIT·DEBIT 실호출 규칙은 §8.9.  
 **대사 중:** Exchange가 `RECONCILIATION_REQUIRED`여도 외부 결과가 `SUCCEEDED`/`FAILED`로 확정되면 settle로 닫을 수 있다(증거 기반).
 
 REDEEM(업체 포인트→MS)은 **B5**. B4는 CHARGE만 구현하되, Exchange·attempts 모델은 REDEEM과 대칭 확장 가능하게 둔다 (§12).
@@ -1240,7 +1243,7 @@ COMMIT
 1. **`lockAmount` ≠ MS 잠금.** Embed 금액 확정(`lockAmount`)은 Intent 필드만 고정한다. 이 구간과 PIN 사이에 다른 CHARGE/출금이 nonSellable을 소진하면 authorize/`beginChargeLock`에서 거절된다. UX상 “확인 화면까지 갔는데 PIN에서 잔액 부족”이 가능하며, **잔액을 PIN 직전·hold에서 다시 검사**하는 현재 구조가 맞다.
 2. **외부 CREDIT 성공 후 settle 내부 실패.** MS는 아직 locked(가용 아님). 사용자는 잔액이 줄어 보이지만(잠금), 업체 포인트는 이미 받았을 수 있다. 복구는 **settle 재실행**(consume + 업체 coin+ + fee)이지 unlock이 아니다. 운영 대사(B4-6)가 이 큐를 본다.
 3. **이중 적립 가드.** 샘플/레거시 `confirm`과 Operations CREDIT가 동시에 돌면 포인트가 두 번 올라갈 수 있다. B4는 `LEGACY_CONFIRM`/`BRIT_OPERATIONS` 이중 적립 차단을 둔다. 연동 업체는 **한 경로만** 써야 한다.
-4. **Production CREDIT 게이트.** Sandbox만 실호출. 게이트 전 Production에서 job이 쌓이거나 no-op인지는 운영 정책을 문서·플래그로 고정한다(B4 후속).
+4. **Production Operations 게이트.** §8.9로 고정 — Intent 조기 차단 + Operations 방어선 + env 플래그.
 5. **판매가능 비대칭(MC-P3).** CHARGE는 nonSellable만 잠근다. sellable만 가진 사용자는 잔액이 있어도 충전 실패. 정책은 §12.5 보류.
 
 #### 8.8.4 CHARGE vs REDEEM — hold 대칭표
@@ -1268,6 +1271,40 @@ REDEEM에서 “사전검사만 하고 외부 DEBIT 후 settle에서 한도 재�
 - [ ] 동일 `exchangeId` CREDIT 10회 → 포인트 1회만 증가하는가
 - [ ] Intent `COMPLETED` = Exchange settle 완료와 일치하는가
 - [ ] 연결 해제 시 in-flight CHARGE가 409로 막히는가 (§5.4)
+
+### 8.9 Production CHARGE / REDEEM 게이트
+
+> **목적:** 신규 Production 거래를 hold 전에 막고, 이미 승인·Hold된 건은 출시 플래그 OFF 후에도 실행·복구한다. 외부 사고 시에는 긴급중단으로 mutation만 멈춘다.  
+> **코드:** `partner-production-exchange-gate.util` · Intent create/authorize · Operations CREDIT/DEBIT · Worker Job `PAUSED`.
+
+| 계층 | 출시 플래그 OFF | 출시 플래그 ON | 긴급중단 ON |
+|---|---|---|---|
+| Intent **create** / PIN **authorize** | Production 403 (`*_NOT_ENABLED`) | 허용 | 403 (`OUTBOUND_MUTATION_PAUSED`) |
+| Gate 3 **CREDIT/DEBIT** (Hold 완료) | **실행 허용** (출시 플래그 재검사 없음) | 동일 | skip → Job `PAUSED` · 잠금 유지 |
+| **STATUS / settle** / Webhook | 출시 플래그와 독립 | 동일 | STATUS·증거 settle 유지 (mutation만 중단) |
+
+**환경 변수** (truthy: `1` \| `true` \| `yes`)
+
+- `PARTNER_PRODUCTION_CHARGE_ENABLED` — Production **신규** CHARGE Intent/PIN
+- `PARTNER_PRODUCTION_REDEEM_ENABLED` — Production **신규** REDEEM Intent/PIN
+- `PARTNER_OUTBOUND_MUTATION_PAUSED` — 외부 CREDIT/DEBIT **긴급 중단** (출시 플래그와 별개)
+
+**규칙**
+
+1. **Gate 1·2:** 신규 create/PIN만 출시 플래그(+긴급중단)로 막는다. hold 전 차단.
+2. **Gate 3:** 출시 플래그를 다시 보지 않는다. Intent 연결·PIN 승인·Hold·타입·환경을 검증한 뒤 실행한다. `ASSET_LOCKED`만으로 통과하지 않는다.
+3. **ON → Hold → OFF:** 이미 Hold된 Exchange의 최초 CREDIT/DEBIT은 계속 실행한다.
+4. **긴급중단:** 미호출 Job은 `PAUSED`(STATUS_SYNC 루프 없음). 해제 시 `PENDING` 복귀. 자동 unlock/`FAILED` 금지.
+5. **Sandbox**는 출시 플래그만 우회. HMAC·SSRF·권한은 유지.
+6. **금지:** 출시 OFF만으로 unlock · 불명 건 FAILED · 출시 플래그와 긴급중단을 동일 목적으로 사용.
+
+**개방 체크리스트 (운영)**
+
+- [ ] **TQ-2…3 완료** (§18.2) — settle 복구·Ops/게이트 자동 검증 (~~TQ-1 Int 하네스~~ 완료)
+- [ ] 업체 Operations HTTPS·공인 호스트·HMAC·멱등 검증 완료(Sandbox E2E · TQ-5 권장)
+- [ ] Webhook Production URL 검증
+- [ ] 해당 타입 출시 플래그만 ON · 긴급중단 OFF 확인
+- [ ] 모니터링: Job `PAUSED` · `RECONCILIATION_REQUIRED` 큐
 
 ---
 
@@ -1571,21 +1608,34 @@ COMMIT
 #### 12.6.6 Job 게이트
 
 - Job 타입 `CREDIT` / `DEBIT` 명시 분기. 기존 CHARGE Worker가 DEBIT을 CREDIT으로 처리하지 않는다.
-- B5-1…5 코드 완료. **Production Client 신규 REDEEM**은 계속 게이트(Sandbox만 시작). 진행 중 건 복구는 유지.
-- Sandbox·테스트에서만 hold→job 적재를 검증할 수 있다.
+- B5-1…5 코드 완료. **Production 신규 CHARGE·REDEEM**은 §8.9 게이트(Sandbox 또는 env 플래그). 진행 중 건 복구는 유지.
 
-#### 12.6.7 B5-1 필수 테스트 (문서 체크리스트)
+#### 12.6.7 B5 필수 테스트 (검증 수준 · v1.8)
 
-- [ ] CHARGE Intent 회귀
-- [ ] REDEEM amount 누락 · Scope 없음 → 거절
-- [ ] 동일 `externalOrderId` 재요청 → 멱등 / 타입 불일치 409
-- [ ] PIN 성공 → Exchange + Job · MS 지급 없음 · 샵 DEBIT 없음(B5-1) · `locked`↑ · ledger `lockedDelta=+`
-- [ ] PIN 중복 → Exchange·Job·예약 중복 없음
-- [ ] 한도 부족 → 예약 없음
-- [ ] 동시 REDEEM 2건·합계 한도 초과 → 한도 내만 예약
-- [ ] hold TX 오류 → 예약·Exchange·Job·ledger 전부 롤백
-- [ ] 예약 존재 시 동기 `debitAvailable`/다른 차감이 여력을 이중 쓰지 못함 (§12.7)
-- [ ] `remainingCredit`/포털 표시 = `available + credit_limit - locked`
+> **표기:** Unit = Jest + mock/in-memory · **Int** = 실제 PostgreSQL · **E2E** = Intent→Ops→settle 전체.  
+> Unit만 통과했다고 자산 불변식이 증명된 것으로 보지 않는다 (§18.2).  
+> 코드 SoT: `brit-api/src/modules/partners/*.spec.ts` (2026-11 기준 점검).
+
+| # | 시나리오 | Unit | Int | E2E | 비고 |
+|---|---|---|---|---|---|
+| 1 | CHARGE Intent 회귀 (create·lock·authorize) | ✅ 부분 | ❌ | ❌ | `partner-payment-intents.service.spec` |
+| 2 | REDEEM amount 누락 · Scope 없음 → 거절 | ✅ 부분 | ❌ | ❌ | amount 필수 Unit 있음 · Scope 단독 케이스 보강 권장 |
+| 3 | 동일 `externalOrderId` 멱등 / 타입 불일치 409 | ✅ | ❌ | ❌ | |
+| 4 | PIN → Exchange+Job · MS 미지급 · DEBIT 미실행 · `locked`↑ | ✅ 부분 | ✅ | ❌ | Int: `test:int` T1-c/f · Unit mock 원장 |
+| 5 | PIN 중복 → Exchange·Job·예약 중복 없음 | ✅ 부분 | ✅ | ❌ | Int T1-c Service 멱등 · T1-f authorize 중복 · UNIQUE 23505 |
+| 6 | 한도 부족 → 예약 없음 | ✅ | ✅ | ❌ | Int T1-d |
+| 7 | 동시 REDEEM 2건 · 합계 한도 초과 | ⚠️ 순차만 | ✅ | ❌ | Int T1-a 이중 Connection Row Lock |
+| 8 | hold TX 오류 → 예약·Exchange·Job·ledger 롤백 | ❌ | ✅ | ❌ | Int T1-b Trigger 실패 주입 · T1-g Intent `FAILED` |
+| 9 | 예약 중 `debitAvailable`이 여력 이중 사용 금지 | ✅ | ❌ | ❌ | Map mock · Int로 재증명 권장 |
+| 10 | `remainingCredit` = `available + credit_limit - locked` | ✅ | ❌ | ❌ | |
+| 11 | settle SUCCEEDED → consume+MS+fee · 멱등 | ✅ | ❌ | ❌ | `partner-charge-settlement.service.spec` |
+| 12 | settle FAILED → release만 · MS 미지급 | ✅ | ❌ | ❌ | |
+| 13 | 소유/증거 불일치 → RECON · locked 미가로채기 | ✅ | ❌ | ❌ | |
+| 14 | 외부 SUCCEEDED 직후 settle 내부 실패 → **FAILED 금지·예약 유지** | ❌ | ❌ | ❌ | **TQ-2** · §12.6.8 핵심 |
+| 15 | UNKNOWN → 예약 유지 · settle no-op | ✅ 부분 | ❌ | ❌ | settleIfTerminal null |
+| 16 | Production 게이트 OFF 거절 / ON 허용 · Ops 방어선 | ✅ 부분 | ❌ | ❌ | OFF·util ✅ · **플래그 ON·Ops = TQ-3** |
+| 17 | Worker DEBIT/STATUS 분기 · CREDIT 혼선 금지 | ✅ | ❌ | ❌ | Ops 본체는 mock |
+| 18 | CHARGE/REDEEM 샘플·Embed 최종 완료 | ❌ | ❌ | ❌ | **TQ-5** · §19 |
 
 #### 12.6.8 예약 생명주기 · 원장 (v1.6 · B4 MS lock과 대칭)
 
@@ -1957,8 +2007,8 @@ GET    /v1/partner/payments
 | B3 | Intent + Embed CHARGE UX | **완료** | Intent + `/embed-pay.html` PIN → 동기 CHARGE · 샘플 `openBritPay` · §8.2 B3 SoT |
 | B3s | 샘플 샵 2단계 (SDK·Embed) | **완료** | 샘플 `@brit/sdk` · `openBritLink`/`openBritPay` |
 | B3d | 파트너 최종 DX 문서화 | **완료(문서)** | §6.5 · D25 — `openCharge`/`openRedeem` · Operations · Kit |
-| B4 | 모델 A · 잠금·credit·복구·Webhook·운영 대사 | **B4-1…6 완료(코드)** · Production CREDIT 게이트 후속 | §8.2–8.6 · D18 · B4-1…6 · Operations §6.5.4 |
-| B5 | Embed/비동기 REDEEM UX | **완료(코드 · B5-0…5)** | Hosted UI + `openBritRedeem` + 샘플 환전 · Production 신규는 게이트 |
+| B4 | 모델 A · 잠금·credit·복구·Webhook·운영 대사 | **B4-1…6 완료(코드)** · Production 게이트 §8.9 | §8.2–8.6 · §8.9 · D18 · B4-1…6 · Operations §6.5.4 |
+| B5 | Embed/비동기 REDEEM UX | **완료(코드 · B5-0…5)** · Production 게이트 §8.9 | Hosted UI + `openBritRedeem` + 샘플 환전 |
 | B6 | 수수료·정산 | 부분(정책·accrual) | 업체별 정산서·정산 API |
 | B7 | 환불·자동화 | 미착수 | 반대 거래·대사·운영 자동화 |
 
@@ -1983,11 +2033,12 @@ GET    /v1/partner/payments
 2. ~~공통 예외·Embed `pendingReview`·연결 해제 가드~~ 완료 (§5.4·§8.4·§8.7)
 3. ~~**B5-0** 정책·문서~~ 완료 (v1.6 · §8.8 · §12.6–12.7 · 지갑 공통 규칙)
 4. ~~**B5-1…5**~~ Embed/비동기 REDEEM + SDK·샘플 완료(코드) (§12.6–12.7 · §8.7 · §6.5)
-5. Production REDEEM 게이트 완화·MC-P3(D13)·MC-P8·P9-8은 정책/운영 준비 후
+5. ~~**TQ-0**~~ · ~~**TQ-1** Postgres Int~~ 완료 · **TQ-2…5** (§18.2) — Production 플래그 ON 전 필수(TQ-2·3)
+6. Production 게이트 플래그 개방(§8.9 체크리스트)·MC-P3(D13)·MC-P8·P9-8은 운영 준비 후
 
-연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5.
+연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5. 품질 SoT: §18.2.
 
-##### B4 구현 슬라이스 (문서 체크리스트 · 코드 미착수)
+##### B4 구현 슬라이스 (코드 완료)
 
 | ID | 범위 | 완료 기준 |
 |---|---|---|
@@ -1998,7 +2049,7 @@ GET    /v1/partner/payments
 | **B4-5** | Webhook · HMAC · delivery 이력 | **완료(코드):** `WEBHOOK_SECRET` 암호 저장·회전 · settle TX에 `partner_webhook_deliveries` enqueue · Event Scanner 백필 · Delivery Worker(Lease·HMAC·백오프) · 전송 실패≠원장 롤백. 샘플 `/brit/webhooks`. **기존 Client는 webhook secret 재발급 필요**(§10.3) |
 | **B4-6** | 운영자 수동 대사 | **완료(코드):** `PartnerReconciliationService` · Admin 큐/상세/metrics · sync/settle partner 검증·audit · ops notes · Webhook retry · brit-admin `/partners/reconciliations`. **증거 없는 강제 확정·MS 임의 보정 없음** (§8.4) |
 
-자산 이동이 가능한 최소 단위는 **B4-1…4**. Webhook(B4-5)·운영 대사(B4-6)는 B4 제품 완료에 포함. Production CREDIT 게이트는 후속.
+자산 이동이 가능한 최소 단위는 **B4-1…4**. Webhook(B4-5)·운영 대사(B4-6)는 B4 제품 완료에 포함. Production 게이트는 §8.9.
 
 ##### B5 구현 슬라이스 (Embed/비동기 REDEEM)
 
@@ -2013,8 +2064,8 @@ GET    /v1/partner/payments
 | **B5-1** | 지갑 API + Redeem Intent hold | **완료(코드):** `reserve`/`releaseReserve`/`consumeReserve` · `debitAvailable`·`remainingCredit` locked 반영 · Intent `exchangeType` · REDEEM amount 필수 · Scope 서비스 검증 · `beginRedeemHold`+DEBIT job · Worker `DEBIT_NOT_ENABLED` · **MS 미지급 · 실 DEBIT 미실행** |
 | **B5-2** | Worker `DEBIT` / `STATUS` | **완료(코드):** `startPartnerDebit` · Worker DEBIT/STATUS 분기 · CREDIT 혼선 금지 · settle REDEEM no-op(당시) · 샘플 Operations DEBIT |
 | **B5-3** | Settle / release | **완료(코드):** `settleIfTerminal` REDEEM 분기 · `commitRedeem`(`consumeReserve`+`PARTNER_REDEEM` credit+fee 스냅샷+COMPLETED) · `abortRedeem`(`releaseReserve`) · Exchange별 `REDEEM_RESERVE` ledger 소유·DEBIT 증거 검증 · 불변식 위반→`RECONCILIATION_REQUIRED`(FAILED 금지) · UNKNOWN/내부 TX 실패→예약 유지 |
-| **B5-4** | Embed Hosted UI | **완료(코드):** 동일 `embed-pay` · `exchangeType` 분기 · REDEEM 금액 UI 없음·lock 스킵·Confirm/PIN/processing 카피 · `canAuthorize` nonSellable 미적용 · Production 신규 REDEEM 게이트 · authorize 네트워크 오류 시 status 재조회 |
-| **B5-5** | SDK · 샘플 | **완료(코드):** `openBritRedeem`/`openRedeem`(+`openCharge` alias) · sample-shop `/api/redeem/intents`+환전 UI · Operations DEBIT·Webhook 재사용 · `COMPLETED`=settle 후만 · Production 신규 REDEEM은 계속 게이트 |
+| **B5-4** | Embed Hosted UI | **완료(코드):** 동일 `embed-pay` · `exchangeType` 분기 · REDEEM 금액 UI 없음·lock 스킵·Confirm/PIN/processing 카피 · `canAuthorize` nonSellable 미적용 · Production 게이트(§8.9) · authorize 네트워크 오류 시 status 재조회 |
+| **B5-5** | SDK · 샘플 | **완료(코드):** `openBritRedeem`/`openRedeem`(+`openCharge` alias) · sample-shop `/api/redeem/intents`+환전 UI · Operations DEBIT·Webhook 재사용 · `COMPLETED`=settle 후만 · Production은 §8.9 |
 
 ### 18.1 샘플 샵 (`brit-sample-shop`)
 
@@ -2060,9 +2111,90 @@ brit-sample-shop/
 
 `@brit/sdk`는 MC-P5 완료 (`brit-sdk/`). 샘플·설치: `brit-sdk/README.md`, `brit-sample-shop/README.md`.
 
+### 18.2 테스트·코드 품질 현황 및 TQ 백로그 (v1.8)
+
+> **점검일:** 2026-11-25 · B4/B5 · §8.9 · **TQ-1 Int 완료**.  
+> **원칙:** 테스트 통과 ≠ 자산 안전. Wallet·Lot·Ledger·Exchange·Settlement·Operations는 Unit mock만으로 정합성을 단정하지 않는다.  
+> **실행:** `brit-api` — `npm test` (Unit) · `npm run test:int` (격리 Postgres · `docker-compose.test.yml`) · `npm run test:e2e` (현재 Auth만).
+
+#### 18.2.1 현행 분석
+
+| 계층 | 현황 | 한계 |
+|---|---|---|
+| **Unit** | partners 모듈 Jest spec 다수 (Intent·Exchange·Coin·Settle·Worker·게이트 util·HMAC) | Coin/MS/Ops를 mock → settle/Ops 실호출은 미증명 |
+| **Integration** | **TQ-1 완료** — `test/integration/` · migrate-only · T1-a/b/c/d/f/g | CHARGE hold(T1-e)·합계 시나리오(T1-h) 미포함 · settle Int = TQ-2 |
+| **Contract** | HMAC/URL util만 | `partner-operations.service` / client **전용 spec 없음** |
+| **E2E** | `test/app.e2e-spec.ts` Auth·가입 리뷰 | CHARGE/REDEEM Intent→Ops→settle **없음** |
+| **문서** | §12.6.7·§8.8.5·§19 · TQ 매핑 | §12.6.7 #4–8 Int 열 갱신(v1.8.1) |
+
+**구현 사실 vs 업무 규칙 (충돌·갭)**
+
+| 항목 | 구현 | 업무 규칙 | 판정 |
+|---|---|---|---|
+| Production 신규 CHARGE/REDEEM | Gate1/2 조기 차단 · Gate3는 출시 재검사 없음 · 긴급중단 별도 (§8.9) | hold 전 차단 · in-flight 실행 보호 | **Gate3 정책 반영** · 플래그 ON 자동 검증은 **TQ-3** |
+| REDEEM DEBIT 성공 후 내부 오류 | settle 설계상 FAILED 금지 | §12.6.8 | 코드 의도 있음 · **자동 테스트 공백 (TQ-2)** |
+| 동시 여력 예약 | `pessimistic_write` + **Int T1-a** | 한도 내만 예약 | **Int로 증명** · Unit “동시”는 여전히 순차(네이밍 TQ-6) |
+| Hold 실패 후 Intent | `USER_AUTHORIZED`→`FAILED` (재 PIN 불가) | 사용자 재시도 UX는 CREATED 복귀 기대 가능 | **계약은 FAILED** · 신규 Intent 필요 = **잔여 제품 위험** |
+
+#### 18.2.2 심각도 요약
+
+| 심각도 | 내용 | 영향 |
+|---|---|---|
+| **P0** | settle 복구 불변식 자동 검증 부재 | DEBIT 성공 후 내부 오류 시 잘못된 FAILED 위험 (TQ-2) |
+| **P0** | Operations 본체/Contract 테스트 부재 | CREDIT/DEBIT 멱등·UNKNOWN·게이트 방어선 회귀 취약 |
+| **P1** | 플래그 ON·복구 시나리오 Unit/Int 부족 | 게이트 회귀 |
+| **P1** | §12.6.7 E2E·CHARGE Int(T1-e/h) 미완 | 문서 “필수”와 검증 수준 일부 불일치 |
+| **P2** | 파트너 E2E·샘플 자동화 부재 | 수동 Sandbox에 의존 |
+| **P2** | Hold 실패 → Intent `FAILED` 고착 | 동일 Intent 재시도 불가 · 신규 Intent 필요 |
+| **P2** | “동시” Unit 네이밍 | 동시성 검증으로 오해 위험 |
+
+#### 18.2.3 TQ 백로그 (우선순위)
+
+| ID | 우선 | 범위 | 완료 기준 | 의존 |
+|---|---|---|---|---|
+| **TQ-0** | P0 | 게이트·문서 정합 | **완료:** util + Intent/Ops · Gate3 정책 · §8.9 | — |
+| **TQ-1** | P0 | Postgres Integration 하네스 + 지갑/hold | **완료:** `docker-compose.test.yml` · `npm run test:int` · T1-a/b/c/d/f/g · migrate-only · Intent hold 실패→`FAILED` | TQ-0 |
+| **TQ-2** | P0 | Settle 복구 불변식 | 외부 SUCCEEDED + `consumeReserve`/`creditSellable` throw → Exchange **FAILED 아님** · 예약 유지 · 재시도 후 COMPLETED · (CHARGE unlock 대칭 회귀) | TQ-1 |
+| **TQ-3** | P1 | Operations + Production 게이트 | `startPartnerCredit/Debit` skip vs 플래그 ON · Attempt 선기록 · STATUS 우선 · Intent 플래그 ON create/authorize · HMAC Contract 최소셋 | TQ-0 |
+| **TQ-4** | P1 | Worker·Lease·멱등 | Lease 재획득 · 중복 job 실행 시 mutation 1회 · DEBIT/CREDIT 혼선 회귀를 DB job 테이블과 함께 | TQ-1 |
+| **TQ-5** | P2 | Sandbox E2E (CHARGE·REDEEM) | Intent→PIN hold→Ops(샘플)→settle→Webhook · §19 핵심 시나리오 자동화 · `test:e2e` 확장 또는 샘플 스크립트 | TQ-1…3 |
+| **TQ-6** | P2 | 문서·네이밍 정리 | §12.6.7 체크 갱신 · “동시” Unit 테스트명 정정 · §8.8.5/§19와 TQ 매핑 | TQ-1…5 진행에 맞춰 |
+
+**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → `TQ-2` → `TQ-3` → `TQ-4` → `TQ-5` (TQ-6은 병행).
+
+**Production 플래그 ON 전 최소 조건:** ~~TQ-0~~ · ~~TQ-1~~ · TQ-2·TQ-3 완료 + §8.9 운영 체크리스트.
+
+#### 18.2.6 TQ-1 실행 보고 (2026-11-25)
+
+| | |
+|---|---|
+| **A 현행** | 격리 Postgres 17 · migration only · Suite 순차 |
+| **B 문제** | Unit만으로는 Row Lock·TX 롤백·UNIQUE·Intent 복구 미증명 |
+| **C 변경** | `docker-compose.test.yml` · `test/integration/` · `test:int` · ledger CHECK migration `175364…RedeemReserve` |
+| **D 결과** | `docker compose -f docker-compose.test.yml up -d` → `npm run test:int` → **8 passed** · 관련 Unit 55 passed |
+| **E 잔여** | T1-e CHARGE hold Int · T1-h 합계 · Hold 실패 시 Intent를 CREATED로 되돌리는 UX(이번 범위 밖) · TQ-2 settle |
+| **F 배포** | TQ-1 Done · Production ON은 TQ-2·3 후 |
+
+#### 18.2.4 Mock 사용 경계 (이 도메인)
+
+| 허용 (경계 Mock) | 금지 (이것으로 완료 단정 불가) |
+|---|---|
+| 업체 HTTP · 시계 · 난수 · 알림 | DB Commit/Rollback · Row Lock · Unique |
+| Config/env | Wallet 실잔액 · Lot 잠금/소비 · Ledger 중복 방지 |
+| | Worker Lease 재획득 · 실 Operations HMAC round-trip |
+
+Service 전체를 Mock하고 호출 횟수만 세는 테스트는 **원장 정합성 검증을 대체하지 않는다.**
+
+#### 18.2.5 작업 보고 형식 (품질 패스 시)
+
+품질·테스트 작업이 끝날 때마다 다음을 남긴다: **A 현행 분석 · B 문제 · C 변경 · D 테스트 결과(실행 명령 포함) · E 잔여 위험 · F 배포 판단.**  
+미실행·실패는 추측으로 성공 보고하지 않는다.
+
 ---
 
 ## 19. 출시 전 검증 시나리오
+
+> 수동/운영 시나리오. 자동화 매핑은 §18.2 TQ-5. 자산 시나리오는 Unit만으로 체크 완료 처리하지 않는다.
 
 - A업체 최초 연결
 - A업체 재방문

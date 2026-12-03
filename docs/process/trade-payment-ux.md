@@ -1,9 +1,10 @@
-> **관련:** [trade-platform-summary.md](../architecture/trade-platform-summary.md), [trade-disputes.md](./trade-disputes.md), [trade-api.md](./trade-api.md)
+> **관련:** [trade-platform-summary.md](../architecture/trade-platform-summary.md), [trade-disputes.md](./trade-disputes.md), [trade-api.md](./trade-api.md), [trade-payment-honor-system.md](./trade-payment-honor-system.md)
 
 # C2C 입금·확인 UX (MVP)
 
 Binding 이후 **원화 입금**을 사용자가 편하게 하고, 판매자 확인 부담을 줄이는 방안입니다.  
-**이체확인증 업로드는 MVP에서 강제하지 않습니다.**
+**이체확인증 업로드는 MVP에서 강제하지 않습니다.**  
+입금 진위는 서버가 검증하지 않는다 — 정책은 [명예 시스템](./trade-payment-honor-system.md).
 
 ---
 

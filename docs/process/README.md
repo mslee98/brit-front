@@ -10,6 +10,7 @@
 | `trade-api.md` | 백엔드·Redis·매칭 Draft |
 | `trade-process.md` | 프로세스 설계 |
 | `trade-payment-ux.md` | 입금 UX |
+| `trade-payment-honor-system.md` | 입금 신고·확인 명예 시스템 정책 (B14) |
 | `trade-disputes.md` | 예외·분쟁 (API SoT는 `brit-api/docs/p0/p0-7-disputes.md`) |
 | `trade-seller-accept-flow.md` | Apply/Accept 정책·UX |
 

@@ -25,7 +25,13 @@
 | 거래 PIN·최종 가입 | `SignupPinActivity` | `useSignupPinFlow` | `completeSignup` → PENDING |
 | 완료 | `SignupCompleteActivity` | (Activity 내) | 승인 대기 → Login |
 | 로그인 | `LoginActivity` | `useLoginScreen` | loginId + password (ACTIVE만) |
-| 보안 설정 | `SecuritySettingsActivity` | `useSecuritySettingsScreen` | logout / passkey |
+| 설정 허브 | `AccountSettingsActivity` | `useAccountSettingsScreen` | 주제 진입 + logout |
+| 로그인·보안 | `SecuritySettingsActivity` | `useSecuritySettingsScreen` | 비밀번호·패스키·세션 |
+| 비밀번호 변경 | `ChangePasswordActivity` | `useChangePasswordScreen` | `POST /v1/auth/password` · 다른 기기 세션 종료 |
+| 거래 설정 | `TradeSettingsActivity` | `useTradeSettingsScreen` | 계좌·PIN |
+| 거래 PIN 변경·재설정 | `TransactionPinActivity` | `useTransactionPinScreen` | change: `POST /v1/auth/pin` · reset: verify→create→confirm + pin/reset API |
+| 계좌 변경 | `ChangeBankAccountActivity` | `useChangeBankAccountScreen` | `POST /v1/me/bank-accounts` · Admin 승인 후 반영 |
+| 아이디 찾기 | `FindLoginIdActivity` | `useFindLoginIdScreen` | `POST /v1/auth/find-login-id` · 마스킹 ID |
 | 계정 복구 | `AccountRecoveryActivity` | `useAccountRecoveryScreen` | recovery API |
 
 화면 순서: [docs/stackflow/README.md](../stackflow/README.md) 「화면 지도」
@@ -97,7 +103,10 @@ flowchart LR
 | `SignupPin` | `/auth/signup/pin` | `step?`: `create` \| `confirm` | PIN + **nested completeSignup** |
 | `SignupComplete` | `/auth/signup/complete` | — | 승인 대기 안내 → Login |
 | `Login` | `/auth/login` | — | 아이디+비번 Primary · 패스키 Secondary(P2) |
-| `SecuritySettings` | `/auth/security` | — | 패스키·세션·logout |
+| `AccountSettings` | `/my/settings` | — | 설정 허브 |
+| `TradeSettings` | `/my/trade-settings` | — | 계좌·PIN |
+| `SecuritySettings` | `/my/security` | — | 비밀번호·패스키·세션 |
+| `NotificationSettings` | `/my/notifications` | — | 알림 수신 |
 | `AccountRecovery` | `/auth/recovery` | `step?` | 복구 |
 
 ### SignupCredentials 내부
@@ -169,15 +178,27 @@ Hook: `src/features/auth/hooks/useSignupPinFlow.ts`
 - 실패: `INVALID_CREDENTIALS` 등은 뭉뚱그린 메시지, 네트워크/5xx는 `잠시 후 다시 시도해 주세요.` (아이디 존재 여부 미노출)
 - **PENDING/미승인**: `USER_PENDING` / `ACCOUNT_PENDING` / 403 → `가입 승인 대기 중이에요. 승인되면 로그인해 주세요.`
 
-## 계정 복구 (P1)
+## 계정 복구 / 비밀번호 재설정 (P1)
 
-OCTOMO만으로 비밀번호를 즉시 재설정하지 않습니다. 최소 2요소:
+아이디 찾기와 같은 신원 확인 후, **거래 PIN**으로 2요소를 맞춥니다. (OCTOMO 기기인증은 쓰지 않음)
 
 ```text
-OCTOMO + (계좌 예금주 확인 | 이름·생년월일 | 기존 기기 승인 | 복구 이메일)
+phone → verify(신원 API) → pin(PIN API) → password(완료 API) → done
 ```
 
-복구 후 `sensitive_actions_locked_until` 동안 계좌 변경·고액 거래·출금·거래 PIN 변경을 막습니다.
+| step | API | 실패 시 |
+|------|-----|---------|
+| verify | `POST /v1/auth/recovery/verify-identity` | pin으로 안 넘어감 |
+| pin | `POST /v1/auth/recovery/verify-pin` | password로 안 넘어감, PIN 재입력 |
+| password | `POST /v1/auth/recovery` | 신원+PIN 재검증 후 비번 갱신 |
+
+아이디 찾기 verify는 `POST /v1/auth/find-login-id`로 동일 신원 조합을 검증한다.
+
+- 거래 PIN을 모를 때(복구 플로우): pin 화면 「고객센터 문의하기」 → `openSupportContact` (**FE-B6** 안내 시트; `VITE_SUPPORT_CONTACT_URL` 있으면 외부 채널). 가이드(챗봇형)·상담 채팅 IA는 [`support.md`](./support.md).
+- Stackflow `replace`로 스텝이 바뀌면 액티비티가 리마운트되므로 **모듈 draft**로 phone·신원·pin·`lockedUntil` 유지 (`useFindLoginIdScreen` / `useAccountRecoveryScreen` / `useTransactionPinScreen`).
+- 복구 후 `sensitiveActionsLockedUntil`(24h)을 FE draft·화면에 미러링. DB 컬럼 반영은 후속.
+- 거래 PIN **분실 재설정**(설정 진입, Bearer 필수): `verify` → `create` → `confirm` → `POST /v1/auth/pin/reset` (**FE-B5b**). 신원은 JWT userId와 일치해야 함. verify 하단 고객센터 `openSupportContact`.
+- mock 시드: phone `01012345678` / 계좌끝 `9012` / 이름 `김브릿` / 생년월일 `1990-01-01` / PIN `123456`
 
 ## 인증 가드
 

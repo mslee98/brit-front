@@ -51,6 +51,7 @@ flowchart LR
 | 로그인 | Login (아이디+비번 Primary / 패스키 Secondary) | [auth.md](../domains/auth.md) |
 | 거래 | Home → TradeCompose → MatchingWaiting(BUY) / SellOrderDetail(SELL) → Trade(입금·분할) | [trade.md](../domains/trade.md) |
 | 탭 | Home / Transactions / My (`actions.replace`) | 하단 탭 |
+| 설정 | My → AccountSettings 허브 → SecuritySettings / TradeSettings / PartnerLinks / NotificationSettings | [auth.md](../domains/auth.md) |
 | 푸시 | Store, Community — 하단 탭 없음 | 매칭 중 탐색 |
 | DEV | `SmsSchemePoc` (`/poc/sms`) — 프로덕션 UX 아님 | DEV Fab |
 
@@ -107,14 +108,20 @@ flowchart LR
 | `SignupComplete` | `/auth/signup/complete` | — (승인 대기 → Login) |
 | `RegistrationStatus` | `/auth/registration-status` | `mode?: 'wait' \| 'resubmit'` |
 | `Login` | `/auth/login` | — |
-| `SecuritySettings` | `/auth/security` | — |
-| `NotificationSettings` | `/auth/notifications` | — |
+| `AccountSettings` | `/my/settings` | 설정 허브 (보안·거래·업체·알림·로그아웃) |
+| `TradeSettings` | `/my/trade-settings` | 계좌·거래 PIN |
+| `ChangeBankAccount` | `/my/bank-account` | `step?: ChangeBankAccountStep` |
+| `TransactionPin` | `/my/pin` | `mode?: 'change' \| 'reset'`, `step?` — change: `current`→`create`→`confirm` · reset: `verify`→`create`→`confirm` (`replace`, 모듈 draft) |
+| `FindLoginId` | `/auth/find-id` | `step?: FindLoginIdStep` |
+| `SecuritySettings` | `/my/security` | 비밀번호·패스키·로그인 기기 |
+| `NotificationSettings` | `/my/notifications` | 알림 수신 설정 |
 | `NotificationCenter` | `/notifications` | — |
 | `AccountRecovery` | `/auth/recovery` | `step?: AccountRecoveryStep` |
 | `SmsSchemePoc` | `/poc/sms` | — (DEV 전용) |
 | `NotFound` | `/404` | — |
 
-레거시: `/detail/transactions` → `/transactions`, `/detail/store` → `/store`, `/detail/community` → `/community`, `/detail/profile` → `/my`.
+레거시: `/detail/transactions` → `/transactions`, `/detail/store` → `/store`, `/detail/community` → `/community`, `/detail/profile` → `/my`.  
+설정 URL 이전: `/auth/security` → `/my/security`, `/auth/notifications` → `/my/notifications` (북마크는 새 경로 사용).
 
 가입 플로우 상세: [docs/domains/auth.md](../domains/auth.md)
 
@@ -209,7 +216,9 @@ Seed 전환은 최상단 Activity의 `transitionState` 변화로 인라인 trans
 - pop: 플러그인에서 막지 않는다. Stackflow는 한 플러그인이 `preventDefault`해도 다른 플러그인 훅을 계속 실행해서, history-sync가 `history.back()`을 예약해 URL만 뒤로 간다. 그래서 `goBack`·`exitTo`·`ActivityScreenLayout`의 헤더 버튼이 `runWhenStackIdle(fn, 'back')`으로 미룬다. 같은 key는 하나만 대기해서 연타가 여러 화면을 닫지 않는다.
 - 나가는 중(`exit-*`)인 화면의 헤더 버튼은 무시한다.
 - 새 화면에서 헤더 밖 뒤로 버튼을 만들면 `goBack()`을 쓴다. `useFlow().pop()`을 직접 부르면 이 보호를 받지 못한다.
-- DEV 콘솔에서 `[nav]`로 필터하면 push/pop/defer/guard-intercept 로그를 볼 수 있다.
+- 단순 “이전 화면”이면 `ActivityScreenLayout`에 `onBack`을 넘기지 않는다 (기본 `goBack`). step 내부 이동만 커스텀 `onBack`.
+- `globalTransitionState`가 loading에 고착되면 ~700ms 후 강제 idle + 큐 flush (`force-idle` 로그).
+- DEV 콘솔에서 `[nav]`로 필터하면 push/pop/defer/drop-duplicate/force-idle/guard-intercept 로그를 볼 수 있다.
 
 `BottomActionButton`·`MotionChipButton`은 `disabled`·`loading`일 때 탭 scale을 끈다. 래퍼에 걸린 애니메이션이 눌리지 않는 버튼에서도 재생돼 이동 실패처럼 보였다.
 - 거래소 → 거래 요청은 대기 화면을 `push`한다. 요청이 끝나면 `exitTo('Market')`로 기존 거래소에 돌아간다(스크롤·정렬 유지, 복귀 시 목록 조용히 갱신).
@@ -222,6 +231,9 @@ Seed 전환은 최상단 Activity의 `transitionState` 변화로 인라인 trans
 | URL 공유·딥링크 필요 | 같은 Activity 안 흐름 |
 
 Consumer UX: **진입 직후** 전면 BottomSheet 금지. 거래 맥락 내 시트만.
+
+**App Root 전역 시트** (`GlobalSheetHost`, `SupportContactSheetHost`)는 Activity 밖에 마운트된다. `useActivityZIndexBase`는 Activity 안에서만 의미가 있으므로 `GLOBAL_SHEET_LAYER_INDEX`(`shared/constants/app-layout.ts`)를 쓴다.  
+고객센터 진입은 `openSupportContact({ source })` 하나로 모은다 — `VITE_SUPPORT_CONTACT_URL`이 있으면 외부 링크, 없으면 안내 시트. 정책: [support.md](../domains/support.md)
 
 ## Activity 작성 패턴 (권장)
 

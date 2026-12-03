@@ -90,7 +90,7 @@ CANCELLED*     EXPIRED
 | UI | 컴포넌트 | 위치 |
 |----|----------|------|
 | 금액 입력·확인 | `TradeComposeActivity`, `TradeConfirmAlertDialog` | Trade compose |
-| Split 대시보드 | `SplitTradeDashboard` (진행률 위젯 OT-2 보강 여지) | Trade |
+| Split 대시보드 | `SplitTradeDashboard` (OT-2 `[~]`: 위젯 있음. Compose↔HTTP 분할·고도화는 에픽) | Trade |
 | 매칭 피드 | `MatchingFeed` | Trade / MatchingWaiting |
 | 글로벌 배너 | `GlobalActiveTradeBanner` | App (Trade 복귀) |
 | 구매자 입금 지시 | `TradePaymentBuyerPendingScreen` | Trade 풀페이지 |
@@ -123,7 +123,8 @@ CANCELLED*     EXPIRED
 ## Wallet coupling (개선 예정)
 
 거래 완료 시 `applyCompletedTrade` → `features/home/stores/homeWallet.store`  
-향후 `features/wallet/` 분리 검토. [architecture/overview.md](../architecture/overview.md)
+판매가능/충전분 표시 정합: **FE-B9**. 폴더 분리 `features/wallet/`는 OT-3 잔여.  
+[architecture/overview.md](../architecture/overview.md) · [fe-consumer-gaps.md](../roadmap/fe-consumer-gaps.md)
 
 ## Consumer UX
 
@@ -131,6 +132,7 @@ CANCELLED*     EXPIRED
 - 매칭 독 = 홈 **핵심 모션 1곳** (피드에서는 `matchingSearch` APNG만)
 - 매칭 중 잔액 숫자 replay 억제 (`useHomeScreen`)
 - Push: `PushEnableCard` 인라인만 (진입 직후 권한 X). leave-ok는 「요청 유지」만 (푸시 단정·시간 약속 금지)
+- 홈 퀵액션 4칸: 구매·판매·거래소·**고객센터**(구 사용처, FE-B1). Compose 가드·거래소 필터 등 미비는 **FE-B\*** ([fe-consumer-gaps.md](../roadmap/fe-consumer-gaps.md))
 
 ## 관련 문서
 
@@ -139,5 +141,6 @@ CANCELLED*     EXPIRED
 - [docs/process/trade-disputes.md](../process/trade-disputes.md)
 - [docs/process/trade-payment-ux.md](../process/trade-payment-ux.md)
 - [docs/domains/merchant.md](./merchant.md)
+- [docs/roadmap/fe-consumer-gaps.md](../roadmap/fe-consumer-gaps.md)
 - [docs/stackflow/README.md](../stackflow/README.md)
 - [docs/pwa/trade-motion-diagnosis.md](../pwa/trade-motion-diagnosis.md)
