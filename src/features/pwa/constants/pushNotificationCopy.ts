@@ -63,6 +63,9 @@ export const PUSH_IOS_INSTALL_COPY = {
 
 export const NOTIFICATION_SETTINGS_COPY = {
   title: '알림 설정',
+  deviceSectionTitle: '이 기기에서 받기',
+  deviceSectionSubtitle:
+    '브라우저·OS 권한은 기기마다 달라요. iPhone은 홈 화면 추가(PWA) 후 켤 수 있어요.',
   enableCta: '이 기기에서 알림 받기',
   disableCta: '이 기기 알림 끄기',
   testCta: '테스트 알림 보내기',

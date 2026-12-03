@@ -34,7 +34,10 @@ import {
   NOTIFICATION_FILTER_LABEL,
 } from '../constants/notificationPresentation'
 import { groupNotificationsByDate } from '../utils/formatNotification'
-import { navigateFromDeepLink } from '../utils/navigateFromDeepLink'
+import { enrichSellRequestDestination } from '../utils/enrichSellRequestDestination'
+import { navigateDestination } from '../utils/navigateDestination'
+import { openFromNotification } from '../utils/navigateFromDeepLink'
+import { parseDeepLinkParts } from '../utils/resolveNotificationDestination'
 import type { NotificationInboxItem } from '../api/notifications.api'
 
 const PAGE_SIZE = 20
@@ -177,25 +180,48 @@ export function useNotificationCenterScreen() {
     setUnreadCount(0)
   }, [filter])
 
-  const handleItemClick = useCallback(async (item: NotificationInboxItem) => {
-    if (!item.isRead && shouldUseNotificationsHttpApi()) {
-      setItems((prev) =>
-        prev.map((row) =>
-          row.recipientNotificationId === item.recipientNotificationId
-            ? { ...row, isRead: true }
-            : row,
-        ),
-      )
-      markInboxItemRead(item.recipientNotificationId)
-      setUnreadNotificationCount(Math.max(0, getUnreadNotificationCount() - 1))
-      void markNotificationRead(item.recipientNotificationId).catch(() => undefined)
-    }
-    if (item.deepLink) {
-      navigateFromDeepLink(item.deepLink)
-    }
-  }, [])
-
   const snackbar = useSnackbarAdapter()
+
+  const handleItemClick = useCallback(
+    async (item: NotificationInboxItem) => {
+      if (!item.isRead && shouldUseNotificationsHttpApi()) {
+        setItems((prev) =>
+          prev.map((row) =>
+            row.recipientNotificationId === item.recipientNotificationId
+              ? { ...row, isRead: true }
+              : row,
+          ),
+        )
+        markInboxItemRead(item.recipientNotificationId)
+        setUnreadNotificationCount(Math.max(0, getUnreadNotificationCount() - 1))
+        void markNotificationRead(item.recipientNotificationId).catch(() => undefined)
+      }
+
+      // UX-N4b: DONE 구매신청은 sell order 조회로 목적지 보강
+      if (
+        item.type === 'TRADE_REQUEST_CREATED' &&
+        item.actionState === 'DONE' &&
+        item.deepLink
+      ) {
+        const sellOrderId = parseDeepLinkParts(item.deepLink).sellOrderId
+        if (sellOrderId) {
+          const dest = await enrichSellRequestDestination(sellOrderId)
+          if (dest.kind === 'none') {
+            showSnackbar(snackbar, '판매 정보를 찾을 수 없어요.')
+            return
+          }
+          navigateDestination(dest)
+          return
+        }
+      }
+
+      const dest = openFromNotification(item)
+      if (dest.kind === 'none') {
+        showSnackbar(snackbar, '이동할 화면이 없어요.')
+      }
+    },
+    [snackbar],
+  )
   const [menuItem, setMenuItem] = useState<NotificationInboxItem | null>(null)
 
   const handleMenuOpenChange = useCallback((open: boolean) => {

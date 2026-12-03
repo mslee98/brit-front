@@ -5,7 +5,8 @@ import { useMemo } from 'react'
 
 import { useLayout } from '../../../app/layouts/LayoutContext'
 import { formatAmount } from '../../../shared/utils/formatAmount'
-import { navigateFromDeepLink } from '../../notifications/utils/navigateFromDeepLink'
+import { navigateDestination } from '../../notifications/utils/navigateDestination'
+import { resolveNotificationDestination } from '../../notifications/utils/resolveNotificationDestination'
 import { usePendingNotifications } from '../../notifications/hooks/useNotifications'
 import { actions } from '../../../stackflow/stackflow'
 import { openDisputeChatById } from '../utils/openDisputeChat'
@@ -41,26 +42,33 @@ export function GlobalActiveTradeBanner() {
   }
 
   const handleNavigateTrade = () => {
-    if (pendingBanner?.deepLink) {
-      navigateFromDeepLink(pendingBanner.deepLink)
-      return
-    }
+    if (pendingBanner) {
+      const dest = resolveNotificationDestination({
+        type: pendingBanner.type,
+        deepLink: pendingBanner.deepLink,
+        referenceId: pendingBanner.tradeId,
+      })
+      if (dest.kind !== 'none') {
+        navigateDestination(dest)
+        return
+      }
 
-    if (pendingBanner?.disputeId) {
-      openDisputeChatById(pendingBanner.disputeId)
-      return
-    }
+      if (pendingBanner.disputeId) {
+        openDisputeChatById(pendingBanner.disputeId)
+        return
+      }
 
-    if (pendingBanner?.splitGroupId && splitGroup) {
-      actions.push(
-        'Trade',
-        {
-          splitGroupId: pendingBanner.splitGroupId,
-          focusLeg: pendingBanner.focusLeg ? String(pendingBanner.focusLeg) : undefined,
-        },
-        { animate: true },
-      )
-      return
+      if (pendingBanner.splitGroupId && splitGroup) {
+        actions.push(
+          'Trade',
+          {
+            splitGroupId: pendingBanner.splitGroupId,
+            focusLeg: pendingBanner.focusLeg ? String(pendingBanner.focusLeg) : undefined,
+          },
+          { animate: true },
+        )
+        return
+      }
     }
 
     if (
@@ -73,6 +81,18 @@ export function GlobalActiveTradeBanner() {
         {
           buyOrderId: activeTrade.id,
           requestedAmountKrw: activeTrade.amountKrw,
+        },
+        { animate: true },
+      )
+      return
+    }
+
+    if (pendingBanner?.splitGroupId && splitGroup) {
+      actions.push(
+        'Trade',
+        {
+          splitGroupId: pendingBanner.splitGroupId,
+          focusLeg: pendingBanner.focusLeg ? String(pendingBanner.focusLeg) : undefined,
         },
         { animate: true },
       )

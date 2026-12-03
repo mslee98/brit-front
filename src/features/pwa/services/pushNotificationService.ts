@@ -178,6 +178,8 @@ export type TradePushNavigationDetail = {
   sellOrderId?: string
   buyOrderId?: string
   url?: string
+  /** Push payload `type` / `eventType` — 종료 건은 TransactionDetail로 */
+  eventType?: string
 }
 
 /** Web Push 구독 해제 (이 기기) */

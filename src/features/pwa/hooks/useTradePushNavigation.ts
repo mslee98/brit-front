@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
-import { navigateFromDeepLink } from '../../notifications/utils/navigateFromDeepLink'
+import { navigateDestination } from '../../notifications/utils/navigateDestination'
+import { resolveFromPushDetail } from '../../notifications/utils/resolveNotificationDestination'
 import {
   getActiveSplitGroup,
   getTradeDetail,
@@ -13,44 +14,35 @@ import {
 import { actions } from '../../../stackflow/stackflow'
 
 function navigateFromPush(detail: TradePushNavigationDetail) {
-  if (detail.url && detail.url !== '/') {
-    navigateFromDeepLink(detail.url)
-    return
+  const dest = resolveFromPushDetail({
+    eventType: detail.eventType,
+    tradeId: detail.tradeId,
+    url: detail.url,
+    sellOrderId: detail.sellOrderId,
+    buyOrderId: detail.buyOrderId,
+  })
+
+  if (dest.kind === 'Trade') {
+    const trade = getTradeDetail(dest.tradeId)
+    const splitGroupId = trade?.splitGroupId ?? getActiveSplitGroup()?.id
+    if (splitGroupId) {
+      actions.push(
+        'Trade',
+        {
+          splitGroupId,
+          ...(trade?.splitLegIndex ? { focusLeg: String(trade.splitLegIndex) } : {}),
+        },
+        { animate: true },
+      )
+      return
+    }
   }
 
-  if (detail.sellOrderId) {
-    actions.push('SellOrderDetail', { sellOrderId: detail.sellOrderId }, { animate: true })
-    return
-  }
-
-  if (detail.buyOrderId) {
-    actions.push('MatchingWaiting', { buyOrderId: detail.buyOrderId }, { animate: true })
-    return
-  }
-
-  const tradeId = detail.tradeId
-  if (!tradeId) return
-
-  const trade = getTradeDetail(tradeId)
-  const splitGroupId = trade?.splitGroupId ?? getActiveSplitGroup()?.id
-
-  if (splitGroupId) {
-    actions.push(
-      'Trade',
-      {
-        splitGroupId,
-        ...(trade?.splitLegIndex ? { focusLeg: String(trade.splitLegIndex) } : {}),
-      },
-      { animate: true },
-    )
-    return
-  }
-
-  actions.push('Trade', { tradeId }, { animate: true })
+  navigateDestination(dest)
 }
 
 /**
- * Web Push / 브라우저 Notification 클릭 → 거래 화면 deep link.
+ * Web Push / 브라우저 Notification 클릭 → Destination 라우팅.
  * 클릭 후 payload 상태는 믿지 않고, 화면이 GET으로 최신을 그립니다.
  */
 export function useTradePushNavigation() {
