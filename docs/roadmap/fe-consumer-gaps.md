@@ -35,7 +35,8 @@
 - **B8–B9**: 권한·지갑 표시 정합
 - **B10–B11**: 거래소 후속 (EX-4)
 - **B12–B13**: 데드 코드·재사용 정리 (기능 변경 최소)
-- **고객센터 후속**: 나머지 트리(FE-CS-2) → 실채팅 API·Admin → `chat` 리프 실채팅(FE-CS-3) — [`support.md`](../domains/support.md) §7
+- **고객센터 후속**: 나머지 트리(FE-CS-2, **B9 뒤**) → 실채팅 API·Admin → `chat` 리프 실채팅(FE-CS-3) — [`support.md`](../domains/support.md) §7
+- **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10 「통합 진행 순서」
 
 병렬 가능: B12는 B8과 독립. B10·B11은 API 이미 있으면 FE만.
 

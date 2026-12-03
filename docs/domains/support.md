@@ -249,9 +249,18 @@ UI 셸(Queue / Chat / Inspector)은 재사용 가능.
 | **Doc** | 가이드+채팅 정책 · **MVP 고정 §0** | 완료 |
 | **FE-B7** | 거래 상세 → CS 헬퍼 | 완료 (2026-12) |
 | **FE-CS-MVP** | 허브 + 가이드 엔진 + 트리 2개 + 홈/My→허브 · `chat`→시트 | 완료 (2026-12) |
-| **FE-CS-2** | 나머지 주제 트리 (§4.3+) · (선택) 하단 탭 | MVP 후 |
-| **API/AD-CS** | 일반 CS 채팅 + Admin Conversation | MVP 후 |
-| **FE-CS-3** | `chat` 리프 → 실채팅 + topic/leafId | MVP 후 |
+| **FE-CS-2** | 나머지 주제 트리 §4.3–4.7 · `GuideDeeplink` 확장 · (검토) B7을 진행 거래 트리로 | FE-B9 뒤 착수 |
+| **API/AD-CS** | 일반 CS 채팅 + Admin Conversation | 트랙 A |
+| **FE-CS-3** | `chat` 리프 → 실채팅 + topic/leafId | API/AD-CS 뒤 |
+| (선택) 하단 탭 | 홈 · 거래내역 · 고객센터 · MY | 제품 결정 필요 |
+| 임시 채널 | `VITE_SUPPORT_CONTACT_URL` 값 채우기 (코드 변경 없음) | 운영 결정 시 |
+
+**FE-CS-2 작업 단위**
+
+1. `guide/trees/` 에 트리 파일 추가 (§4.3 계좌·가입 → §4.4 진행 거래 → §4.5 잔액 → §4.6 거래소·업체 → §4.7 알림).
+2. `GuideDeeplink`에 이동 대상 추가: `ChangeBankAccount` · `Trade`(tradeId) · `Transactions` · `Market` · `PartnerLinks` · `NotificationSettings`.
+3. `topics.ts`에서 주제를 `SUPPORT_CHAT_TOPICS` → `SUPPORT_GUIDE_TOPICS`로 옮긴다.
+4. `engine.spec.ts`로 무결성 확인.
 
 콘텐츠 원칙: 분기는 **실제 생기는 변수만**. 새 케이스는 운영 피드백 후 노드 추가.
 
