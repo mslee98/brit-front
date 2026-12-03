@@ -1,5 +1,6 @@
 /**
- * SellOrderRow — 거래소·매칭 공용 판매글 행.
+ * SellOrderRow — 매칭 후보 판매글 행 (FE-B12).
+ * 거래소 browse 카드는 `MarketListingCard` / `MarketSellerIdentity`.
  */
 import { IconChevronRightLine } from '@karrotmarket/react-monochrome-icon'
 import { Badge, HStack, Icon, Text, VStack } from '@seed-design/react'
@@ -22,7 +23,7 @@ import {
 export interface SellOrderRowProps {
   id: string
   nickname: string
-  /** 매칭 후보 신뢰 지표. 거래소(marketplace)는 생략 가능 */
+  /** 매칭 후보 신뢰 지표 */
   completedTradeCount?: number
   /** 완료율 % (0이거나 미지정이면 detail에 표시하지 않음) */
   completionRatePct?: number

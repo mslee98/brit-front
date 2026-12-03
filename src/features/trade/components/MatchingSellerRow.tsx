@@ -41,7 +41,6 @@ export function MatchingSellerRowList({
 
   return (
     <SellOrderList
-      mode="matching"
       animate={animate}
       disabled={disabled}
       emptyMessage={emptyMessage}
