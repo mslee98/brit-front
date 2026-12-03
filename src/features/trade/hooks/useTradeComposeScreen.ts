@@ -42,12 +42,16 @@ export function useTradeComposeScreen() {
 
   const wallet = useSyncExternalStore(subscribeHomeWallet, getHomeWallet, getHomeWallet)
   const availableCoin = wallet.availableCoin
+  const sellableCoin = wallet.sellableCoin
   const escrowCoin = wallet.escrowCoin
 
+  // 판매 한도는 sellable만 (FE-B9). 구매 화면의 「사용 가능」표시는 available.
   const tradeInput = useTradeInputState({
-    coinBalance: availableCoin,
+    coinBalance: sellableCoin,
     initialSide: initialSide === 'SELL' ? 'SELL' : 'BUY',
   })
+  const displayBalanceCoin =
+    tradeInput.side === 'SELL' ? sellableCoin : availableCoin
 
   const [confirmOpen, openConfirm, closeConfirm] = useBooleanState(false)
 
@@ -209,7 +213,7 @@ export function useTradeComposeScreen() {
   return {
     authRequiredDialog,
     tradeInput,
-    availableCoin,
+    availableCoin: displayBalanceCoin,
     escrowCoin,
     confirmOpen,
     isNewTradeBlocked,

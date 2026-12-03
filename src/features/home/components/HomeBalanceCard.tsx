@@ -8,8 +8,8 @@ import { HOME_COMPACT } from '../constants/homeCompact'
 import { HOME_TYPOGRAPHY } from '../constants/homeTypography'
 
 interface HomeBalanceCardProps {
-  availableCoin: number
   coinBalance: number
+  sellableCoin: number
   escrowCoin: number
   startCoinBalance: number
   replayKey?: string | number
@@ -17,10 +17,10 @@ interface HomeBalanceCardProps {
   balanceAnimated?: boolean
 }
 
-/** 홈 월렛 히어로 — Hero Blue 그라데이션 + 3단 정보 밀도 */
+/** 홈 월렛 히어로 — 전체 보유를 중심으로, 판매 가능·거래 중을 보조 표시 (FE-B9) */
 export function HomeBalanceCard({
-  availableCoin,
   coinBalance,
+  sellableCoin,
   escrowCoin,
   startCoinBalance,
   replayKey,
@@ -59,11 +59,11 @@ export function HomeBalanceCard({
                 color="fg.neutralInverted"
                 className="home-balance-card__muted"
               >
-                사용 가능한 Coin
+                전체 보유
               </Text>
               <HStack gap="x1" style={{ alignItems: 'baseline' }}>
                 <AnimatedAmount
-                  value={availableCoin}
+                  value={coinBalance}
                   startValue={startCoinBalance}
                   replayKey={replayKey}
                   animated={balanceAnimated}
@@ -120,14 +120,14 @@ export function HomeBalanceCard({
                   color="fg.neutralInverted"
                   className="home-balance-card__muted"
                 >
-                  전체 보유
+                  판매 가능
                 </Text>
                 <Text
                   textStyle={t.metaValue}
                   color="fg.neutralInverted"
                   className="tabular-nums home-balance-card__meta-value"
                 >
-                  {formatAmountNumber(coinBalance)} Coin
+                  {formatAmountNumber(sellableCoin)} Coin
                 </Text>
               </VStack>
               <div aria-hidden className="home-balance-card__divider--vertical" />

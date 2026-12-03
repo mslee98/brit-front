@@ -46,8 +46,8 @@ const HomeActivity: ActivityComponentType<'Home'> = () => {
                 <VStack px="spacingX.globalGutter" gap="x0" pt={HOME_COMPACT.layout.headerBottomPb}>
                   <VStack gap={HOME_COMPACT.layout.balanceToPrimaryGap}>
                     <HomeBalanceCard
-                      availableCoin={wallet.availableCoin}
                       coinBalance={wallet.coinBalance}
+                      sellableCoin={wallet.sellableCoin}
                       escrowCoin={wallet.escrowCoin}
                       startCoinBalance={screen.balanceStartCoin}
                       replayKey={screen.balanceReplayKey}

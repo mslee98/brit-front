@@ -1,10 +1,14 @@
 import type { TradeSide } from '../../trade/types'
 
 export interface HomeWallet {
-  /** 총 보유 = availableCoin + escrowCoin */
+  /** 전체 = availableCoin + escrowCoin */
   coinBalance: number
   estimatedKrwValue: number
+  /** 사용 가능 = sellable + nonSellable (잠금 제외) */
   availableCoin: number
+  /** 판매 가능 (P2P 판매 한도) */
+  sellableCoin: number
+  /** 거래 중(잠금) */
   escrowCoin: number
 }
 
@@ -17,6 +21,7 @@ const EMPTY_WALLET: HomeWallet = {
   coinBalance: 0,
   estimatedKrwValue: 0,
   availableCoin: 0,
+  sellableCoin: 0,
   escrowCoin: 0,
 }
 
@@ -61,17 +66,23 @@ export function setPendingBalanceReplay(replay: PendingBalanceReplay | null) {
 
 /** mock 세션 전용 — HTTP API 없을 때만 사용 */
 export function applyCompletedTrade(input: { side: TradeSide; coinAmount: number }) {
-  const from = wallet.availableCoin
+  const from = wallet.coinBalance
   const delta = input.side === 'BUY' ? input.coinAmount : -input.coinAmount
-  const to = Math.max(0, from + delta)
+  const nextAvailable = Math.max(0, wallet.availableCoin + delta)
+  const nextSellable =
+    input.side === 'BUY'
+      ? wallet.sellableCoin + input.coinAmount
+      : Math.max(0, wallet.sellableCoin - input.coinAmount)
   wallet = {
     ...wallet,
-    availableCoin: to,
+    availableCoin: nextAvailable,
+    sellableCoin: Math.min(nextSellable, nextAvailable),
   }
+  syncTotals()
+  const to = wallet.coinBalance
   if (from !== to) {
     pendingBalanceReplay = { from, to }
   }
-  syncTotals()
   notify()
 }
 
@@ -83,19 +94,29 @@ export function resetHomeWallet() {
 
 /** Nest GET /coins/wallet → 홈 지갑 스토어 동기화 */
 export function setHomeWalletFromApi(input: {
+  totalBalance: string
   availableBalance: string
   lockedBalance: string
+  sellableBalance: string
 }) {
+  const total = Number(input.totalBalance)
   const available = Number(input.availableBalance)
   const locked = Number(input.lockedBalance)
-  if (!Number.isFinite(available) || !Number.isFinite(locked)) {
+  const sellable = Number(input.sellableBalance)
+  if (
+    !Number.isFinite(total) ||
+    !Number.isFinite(available) ||
+    !Number.isFinite(locked) ||
+    !Number.isFinite(sellable)
+  ) {
     return
   }
   wallet = {
     availableCoin: available,
+    sellableCoin: sellable,
     escrowCoin: locked,
-    coinBalance: available + locked,
-    estimatedKrwValue: available + locked,
+    coinBalance: total,
+    estimatedKrwValue: total,
   }
   notify()
 }

@@ -7,17 +7,19 @@ import {
 } from '../stores/homeWallet.store'
 import type { TradeSide } from '../../trade/types'
 
-/** Nest GET /coins/wallet → 홈 지갑 스토어. 잔액 변화 시 replay 예약. */
+/** Nest GET /coins/wallet → 홈 지갑 스토어. 전체 잔액 변화 시 replay 예약. */
 export async function syncHomeWalletFromApi(): Promise<void> {
   if (!shouldUseCoinsHttpApi()) return
 
-  const from = getHomeWallet().availableCoin
+  const from = getHomeWallet().coinBalance
   const walletDto = await getCoinWallet()
   setHomeWalletFromApi({
+    totalBalance: walletDto.totalBalance,
     availableBalance: walletDto.availableBalance,
     lockedBalance: walletDto.lockedBalance,
+    sellableBalance: walletDto.sellableBalance,
   })
-  const to = getHomeWallet().availableCoin
+  const to = getHomeWallet().coinBalance
   if (from !== to) {
     setPendingBalanceReplay({ from, to })
   }

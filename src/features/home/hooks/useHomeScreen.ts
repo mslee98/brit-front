@@ -137,7 +137,7 @@ export function useHomeScreen() {
   )
 
   const handlePtrRefresh = useCallback(async () => {
-    const startCoin = viewModel.wallet.availableCoin
+    const startCoin = viewModel.wallet.coinBalance
     await Promise.all([
       viewModel.refresh(),
       progressOrders.refreshProgressOrders(),
@@ -157,7 +157,7 @@ export function useHomeScreen() {
       scheduleBalanceReplay(pending.from)
     })
     return () => cancelAnimationFrame(frame)
-  }, [isActive, scheduleBalanceReplay, viewModel.wallet.availableCoin])
+  }, [isActive, scheduleBalanceReplay, viewModel.wallet.coinBalance])
 
   useEffect(() => {
     if (!isActive) return

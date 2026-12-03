@@ -18,6 +18,7 @@ export interface HomeViewModel {
     coinBalance: number
     estimatedKrwValue: number
     availableCoin: number
+    sellableCoin: number
     escrowCoin: number
   }
   unreadNotificationCount: number

@@ -24,6 +24,7 @@ const EMPTY_WALLET = {
   coinBalance: 0,
   estimatedKrwValue: 0,
   availableCoin: 0,
+  sellableCoin: 0,
   escrowCoin: 0,
 }
 
