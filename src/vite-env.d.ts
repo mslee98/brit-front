@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string
   /** `true`면 Nest 대신 mock. 기본은 Nest. */
   readonly VITE_USE_MOCK?: string
+  /** 고객센터 외부 URL. 비우면 안내 시트(FE-B6). */
+  readonly VITE_SUPPORT_CONTACT_URL?: string
 }
 
 interface ImportMeta {

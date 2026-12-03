@@ -62,3 +62,6 @@ export function isBottomNavStackTop(top: BottomNavStackTop): boolean {
 
 /** Stack 외부 크롬(바텀 nav) Alert Dialog z-index */
 export const CHROME_ALERT_DIALOG_LAYER_INDEX = 50
+
+/** App Root 전역 시트용 — Activity z-index와 무관하게 최상단 */
+export const GLOBAL_SHEET_LAYER_INDEX = 80
