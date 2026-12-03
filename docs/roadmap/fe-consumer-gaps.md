@@ -15,7 +15,7 @@
 | 영역 | HTTP 실연동 | 메모 |
 |------|-------------|------|
 | C2C 구매·판매·매칭·입금·분쟁 | 동작 | Compose/MatchingWaiting/Trade/SellOrderDetail |
-| 거래소 browse → Apply | 동작 | 필터·페이지네이션은 후속 (FE-B10·B11) |
+| 거래소 browse → Apply | 동작 | 금액 필터·더 보기 포함 (FE-B10·B11) |
 | 아이디 찾기 · 비밀번호 재설정 · PIN 변경/분실 재설정 | 동작 | draft 유지. PIN reset = FE-B5b |
 | 고객센터 허브 · 가이드(로그인·PIN) | 동작 (FE만) | 홈·My → `Support` 허브 → 챗봇형 가이드. 상담은 `openSupportContact` 안내 시트 (실채팅·실 URL 후속) — [`support.md`](../domains/support.md) |
 | 앱 내 충전/환전 | Embed 전용 | 연결 목록은 My·설정 (FE-B4) |
@@ -31,7 +31,7 @@
 ~~FE-B1~~ → ~~B2~~ → ~~B3~~ → ~~B4~~ → ~~B5~~ → ~~B5b~~ → ~~B6~~ → ~~B7~~ → ~~CS-MVP~~ → B8 → B9 → B10 → B11 → B12 → B13
 ```
 
-- **B1–B7 (+B5b) · FE-CS-MVP**: 완료 (2026-12). **다음 작은 블록: B8**
+- **B1–B13 · FE-CS-MVP**: 완료 (2026-12). **다음: FE-CS-2**
 - **B8–B9**: 권한·지갑 표시 정합
 - **B10–B11**: 거래소 후속 (EX-4)
 - **B12–B13**: 데드 코드·재사용 정리 (기능 변경 최소)
