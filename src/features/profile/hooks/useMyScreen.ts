@@ -88,6 +88,10 @@ export function useMyScreen() {
     push('AccountSettings', {}, { animate: true })
   }, [push])
 
+  const openSupport = useCallback(() => {
+    push('Support', {}, { animate: true })
+  }, [push])
+
   return {
     loading,
     nickname: me?.nickname ?? me?.loginId ?? me?.name ?? 'Brit',
@@ -97,5 +101,6 @@ export function useMyScreen() {
     resolveMenuDetail,
     handleMenuItemClick,
     handleProfileClick,
+    openSupport,
   }
 }

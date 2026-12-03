@@ -10,6 +10,7 @@ import type {
   TransactionPinMode,
   TransactionPinStep,
 } from '../features/auth/constants'
+import type { SupportTopicId } from '../features/support/guide/types'
 
 declare module '@stackflow/config' {
   interface Register {
@@ -97,6 +98,11 @@ declare module '@stackflow/config' {
     /** MC-P9 — 업체 연결 팝업 코드 승인 (알림·배너는 sessionId) */
     PartnerLinkApprove: {
       sessionId?: string
+    }
+    /** FE-CS-MVP — 고객센터 허브 · 챗봇형 가이드 */
+    Support: {}
+    SupportGuide: {
+      topic: SupportTopicId
     }
     SmsSchemePoc: {}
     NotFound: {}
@@ -247,6 +253,14 @@ export const config = defineConfig({
     {
       name: 'PartnerLinkApprove',
       route: { path: '/partner-link/approve', defaultHistory: under('My') },
+    },
+    {
+      name: 'Support',
+      route: { path: '/support', defaultHistory: under('Home') },
+    },
+    {
+      name: 'SupportGuide',
+      route: { path: '/support/:topic', defaultHistory: under('Home') },
     },
     {
       name: 'SmsSchemePoc',

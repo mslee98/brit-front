@@ -38,6 +38,8 @@ import TradeComposeActivity from '../activities/TradeComposeActivity'
 import MarketActivity from '../activities/MarketActivity'
 import MatchingWaitingActivity from '../activities/MatchingWaitingActivity'
 import SellOrderDetailActivity from '../activities/SellOrderDetailActivity'
+import SupportActivity from '../activities/SupportActivity'
+import SupportGuideActivity from '../activities/SupportGuideActivity'
 import { detectTheme } from '../shared/utils/detectTheme'
 import { appHistory } from './appHistory'
 import { config } from './config'
@@ -89,6 +91,8 @@ export const { Stack, actions } = stackflow({
     AccountRecovery: AccountRecoveryActivity,
     PartnerLinks: PartnerLinksActivity,
     PartnerLinkApprove: PartnerLinkApproveActivity,
+    Support: SupportActivity,
+    SupportGuide: SupportGuideActivity,
     SmsSchemePoc: SmsSchemePocActivity,
     NotFound: NotFoundActivity,
   },

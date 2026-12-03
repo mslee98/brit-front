@@ -3,15 +3,22 @@
  */
 import { useSyncExternalStore } from 'react'
 
+import type { SupportTopicId } from './guide/types'
+
 export type SupportContactSource =
   | 'home'
   | 'account-recovery'
   | 'pin-reset'
   | 'transaction-detail'
+  | 'support-hub'
+  | 'support-guide'
 
+/** 상담 채팅이 생기면 그대로 세션 메타(topic·leafId·tradeId)로 넘긴다 */
 export type SupportContactContext = {
   source: SupportContactSource
   tradeId?: string
+  topic?: SupportTopicId
+  leafId?: string
 }
 
 type SupportContactState = {

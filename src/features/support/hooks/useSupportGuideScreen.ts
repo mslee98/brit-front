@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useActivityParams, useFlow } from '@stackflow/react'
+
+import { useAuthRequiredPrompt } from '../../auth/hooks/useAuthRequiredPrompt'
+import { choose, resolveTurns, startTranscript, undo } from '../guide/engine'
+import { getGuideTree } from '../guide/topics'
+import type { GuideAction, GuideDeeplink, GuideLeafNode, GuidePath } from '../guide/types'
+import { openSupportContact } from '../openSupportContact'
+
+/**
+ * useSupportGuideScreen — 챗봇형 가이드 한 주제.
+ * 선택 경로는 local state — 딥링크로 갔다 돌아와도 이 Activity가 살아 있어 유지된다.
+ */
+export function useSupportGuideScreen() {
+  const { topic } = useActivityParams<'SupportGuide'>()
+  const { push, replace } = useFlow()
+  const tree = useMemo(() => getGuideTree(topic), [topic])
+  const [path, setPath] = useState<GuidePath>(startTranscript)
+
+  const { promptAuth, authRequiredDialog } = useAuthRequiredPrompt({
+    onNavigateToLogin: () => push('Login', {}),
+  })
+
+  useEffect(() => {
+    if (!tree) replace('Support', {}, { animate: false })
+  }, [replace, tree])
+
+  const turns = useMemo(() => (tree ? resolveTurns(tree, path) : []), [path, tree])
+
+  const select = useCallback(
+    (choiceId: string) => {
+      if (!tree) return
+      setPath((prev) => choose(tree, prev, choiceId))
+    },
+    [tree],
+  )
+
+  const goPrevious = useCallback(() => setPath((prev) => undo(prev)), [])
+  const restart = useCallback(() => setPath(startTranscript()), [])
+
+  const navigate = useCallback(
+    (target: GuideDeeplink) => {
+      switch (target.activity) {
+        case 'TransactionPin':
+          push('TransactionPin', { mode: target.params.mode }, { animate: true })
+          return
+        case 'FindLoginId':
+        case 'AccountRecovery':
+        case 'SecuritySettings':
+        case 'TradeSettings':
+          push(target.activity, {}, { animate: true })
+      }
+    },
+    [push],
+  )
+
+  const runAction = useCallback(
+    (leaf: GuideLeafNode, action: GuideAction) => {
+      if (action.kind === 'chat') {
+        openSupportContact({ source: 'support-guide', topic: tree?.topic, leafId: leaf.id })
+        return
+      }
+      if (action.requiresAuth) {
+        promptAuth(() => navigate(action.target))
+        return
+      }
+      navigate(action.target)
+    },
+    [navigate, promptAuth, tree],
+  )
+
+  return {
+    tree,
+    turns,
+    canGoPrevious: path.length > 0,
+    select,
+    goPrevious,
+    restart,
+    runAction,
+    authRequiredDialog,
+  }
+}

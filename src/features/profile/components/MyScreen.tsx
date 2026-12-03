@@ -1,5 +1,6 @@
-import { Text, VStack } from '@seed-design/react'
-import { List, ListItem } from 'seed-design/ui/list'
+import { IconChevronRightLine } from '@karrotmarket/react-monochrome-icon'
+import { Icon, Text, VStack } from '@seed-design/react'
+import { List, ListButtonItem, ListItem } from 'seed-design/ui/list'
 import { ListHeader } from 'seed-design/ui/list-header'
 
 import { MY_NAVIGABLE_SECTIONS } from '../constants/myMenu.config'
@@ -53,7 +54,12 @@ export function MyScreen() {
           기타
         </ListHeader>
         <List>
-          <ListItem title="고객센터" detail="문의하기" />
+          <ListButtonItem
+            title="고객센터"
+            detail="도움말·상담"
+            suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}
+            onClick={screen.openSupport}
+          />
           <ListItem title="약관 및 정책" detail="이용약관, 개인정보 처리방침" />
           <ListItem title="앱 버전" detail={APP_VERSION} />
         </List>

@@ -2,7 +2,6 @@ import { useActivity, useFlow } from '@stackflow/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useAuthRequiredPrompt } from '../../auth/hooks/useAuthRequiredPrompt'
-import { openSupportContact } from '../../support/openSupportContact'
 import { resetSignupDraft } from '../../auth/stores/signupDraft.store'
 import { resetSignupSecrets } from '../../auth/stores/signupSecrets.store'
 import { clearAttention } from '../../notifications/hooks/useNotifications'
@@ -192,9 +191,8 @@ export function useHomeScreen() {
         }, 'trade')
         return
       }
-      // 고객센터(구 사용처). URL 없으면 안내 시트(FE-B6)
       if (id === 'support') {
-        openSupportContact({ source: 'home' })
+        push('Support', {}, { animate: true })
       }
     },
     [navigateCompose, openSellEntry, promptAuth, push],

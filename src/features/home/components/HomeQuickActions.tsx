@@ -11,7 +11,7 @@ import { PressableScale } from '../../../shared/ui/PressableScale'
 import { HOME_COMPACT } from '../constants/homeCompact'
 import { HOME_TYPOGRAPHY } from '../constants/homeTypography'
 
-/** support: 홈「고객센터」(구 사용처). openSupportContact → 안내 시트(FE-B6) */
+/** support: 홈「고객센터」(구 사용처) → Support 허브 */
 export type HomeQuickActionId = 'buy' | 'sell' | 'exchange' | 'support'
 
 interface HomeQuickActionsProps {
