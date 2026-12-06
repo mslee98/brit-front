@@ -39,6 +39,7 @@ import MarketActivity from '../activities/MarketActivity'
 import MatchingWaitingActivity from '../activities/MatchingWaitingActivity'
 import SellOrderDetailActivity from '../activities/SellOrderDetailActivity'
 import SupportActivity from '../activities/SupportActivity'
+import SupportChatActivity from '../activities/SupportChatActivity'
 import SupportGuideActivity from '../activities/SupportGuideActivity'
 import { detectTheme } from '../shared/utils/detectTheme'
 import { appHistory } from './appHistory'
@@ -92,6 +93,7 @@ export const { Stack, actions } = stackflow({
     PartnerLinks: PartnerLinksActivity,
     PartnerLinkApprove: PartnerLinkApproveActivity,
     Support: SupportActivity,
+    SupportChat: SupportChatActivity,
     SupportGuide: SupportGuideActivity,
     SmsSchemePoc: SmsSchemePocActivity,
     NotFound: NotFoundActivity,

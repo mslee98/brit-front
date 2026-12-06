@@ -72,11 +72,13 @@ export function useSupportGuideScreen() {
   const runAction = useCallback(
     (leaf: GuideLeafNode, action: GuideAction) => {
       if (action.kind === 'chat') {
-        openSupportContact({
-          source: 'support-guide',
-          topic: tree?.topic,
-          leafId: leaf.id,
-          tradeId: typeof tradeId === 'string' && tradeId.length > 0 ? tradeId : undefined,
+        promptAuth(() => {
+          void openSupportContact({
+            source: 'support-guide',
+            topic: tree?.topic,
+            leafId: leaf.id,
+            tradeId: typeof tradeId === 'string' && tradeId.length > 0 ? tradeId : undefined,
+          })
         })
         return
       }
@@ -86,7 +88,7 @@ export function useSupportGuideScreen() {
       }
       navigate(action.target)
     },
-    [navigate, promptAuth, tradeId, tree],
+    [navigate, promptAuth, tradeId, tree?.topic],
   )
 
   return {

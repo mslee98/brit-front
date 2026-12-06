@@ -34,6 +34,10 @@ declare module '@stackflow/config' {
     DisputeChat: {
       disputeId: string
     }
+    /** FE-CS-3 — 고객센터 실채팅 */
+    SupportChat: {
+      conversationId: string
+    }
     TradeCompose: {
       side: 'BUY' | 'SELL'
     }
@@ -259,6 +263,10 @@ export const config = defineConfig({
     {
       name: 'Support',
       route: { path: '/support', defaultHistory: under('Home') },
+    },
+    {
+      name: 'SupportChat',
+      route: { path: '/support/chat/:conversationId', defaultHistory: under('Home') },
     },
     {
       name: 'SupportGuide',

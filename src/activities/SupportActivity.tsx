@@ -85,6 +85,7 @@ const SupportActivity: ActivityComponentType<'Support'> = () => {
           description={SUPPORT_COPY.disputeNotice}
         />
       </VStack>
+      {screen.authRequiredDialog}
     </ActivityScreenLayout>
   )
 }
