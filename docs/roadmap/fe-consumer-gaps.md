@@ -17,7 +17,7 @@
 | C2C 구매·판매·매칭·입금·분쟁 | 동작 | Compose/MatchingWaiting/Trade/SellOrderDetail |
 | 거래소 browse → Apply | 동작 | 금액 필터·더 보기 포함 (FE-B10·B11) |
 | 아이디 찾기 · 비밀번호 재설정 · PIN 변경/분실 재설정 | 동작 | draft 유지. PIN reset = FE-B5b |
-| 고객센터 허브 · 가이드(로그인·PIN) | 동작 (FE만) | 홈·My → `Support` 허브 → 챗봇형 가이드. 상담은 `openSupportContact` 안내 시트 (실채팅·실 URL 후속) — [`support.md`](../domains/support.md) |
+| 고객센터 허브 · 가이드 7주제 | 동작 (FE만) | 홈·My → `Support` → 가이드. 상담은 `openSupportContact` 시트 (실채팅=API-CS→FE-CS-3) — [`support.md`](../domains/support.md) §7·§9–§15 |
 | 앱 내 충전/환전 | Embed 전용 | 연결 목록은 My·설정 (FE-B4) |
 | Store·Community·패스키 | 플레이스홀더 | P2 (이 문서 밖) |
 
@@ -31,14 +31,9 @@
 ~~FE-B1~~ → ~~B2~~ → ~~B3~~ → ~~B4~~ → ~~B5~~ → ~~B5b~~ → ~~B6~~ → ~~B7~~ → ~~CS-MVP~~ → B8 → B9 → B10 → B11 → B12 → B13
 ```
 
-- **B1–B13 · FE-CS-MVP · FE-CS-2**: 완료 (2026-12). **다음: FE-CS-3**(실채팅, API 후) 또는 트랙 A
-- **B8–B9**: 권한·지갑 표시 정합
-- **B10–B11**: 거래소 후속 (EX-4)
-- **B12–B13**: 데드 코드·재사용 정리 (기능 변경 최소)
-- **고객센터 후속**: ~~나머지 트리(FE-CS-2)~~ → 실채팅 API·Admin → `chat` 리프 실채팅(FE-CS-3) — [`support.md`](../domains/support.md) §7
-- **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10 「통합 진행 순서」
-
-병렬 가능: B12는 B8과 독립. B10·B11은 API 이미 있으면 FE만.
+- **B1–B13 · FE-CS-MVP · FE-CS-2 · API-CS · AD-CS**: 완료 (2026-12). **다음: FE-CS-3**
+- **고객센터 후속**: **FE-CS-3** (실채팅) · ops-summary/소켓 · 하단 탭 — [`support.md`](../domains/support.md) §14
+- **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10
 
 ---
 
@@ -176,7 +171,7 @@
 | IN-4 설치 이미지 | DOC/에셋. 별도 |
 | QA-1…8 eslint/SEED | 품질 부채 병렬 트랙 |
 | Split Compose↔HTTP 연결 · OT-2 위젯 고도화 | D23 정책·에픽. `SplitTradeDashboard`는 존재(`[~]`) |
-| 인앱 CS 실채팅·Admin·하단 4탭·나머지 트리 | MVP 완료 후 후속. [`support.md`](../domains/support.md) §7 |
+| 인앱 CS 실채팅·Admin Inquiry·하단 4탭 | API-CS → AD-CS → FE-CS-3. [`support.md`](../domains/support.md) §9–§15 |
 
 ---
 
@@ -186,7 +181,7 @@
 2. 한 세션 = **한 블록**. B4처럼 옵션이 있으면 커밋/PR 본문에 A/B 선택 명시.  
 3. 상담 진입은 `openSupportContact` 단일 경로. 고객센터 화면 진입은 `push('Support')`. 규칙은 [`support.md`](../domains/support.md) §2.  
 4. 알림·SellOrderDetail 시트 규칙(N3)은 건드리지 말 것.  
-5. 다음: **API/AD-CS → FE-CS-3** 또는 트랙 A(TQ-2). FE-CS-2(가이드 7주제) 완료.
+5. **다음: FE-CS-3** ([`support.md`](../domains/support.md) §14.3). 병행: TQ-2 / AD-* — [`backlog-checklist.md`](./backlog-checklist.md) §10.
 
 ---
 
