@@ -46,13 +46,15 @@ const SecuritySettingsActivity: ActivityComponentType<'SecuritySettings'> = () =
           </List>
         </VStack>
 
-        <VStack gap="x3">
-          <Text textStyle="t5Bold" color="fg.neutral">
-            패스키
-          </Text>
-          <Text textStyle="t3Regular" color="fg.neutralMuted">
-            기기마다 패스키를 추가하면 하나를 잃어도 로그인할 수 있어요.
-          </Text>
+        <VStack gap="x2">
+          <VStack gap="x1">
+            <ListHeader as="h3" variant="mediumWeak">
+              패스키
+            </ListHeader>
+            <Text textStyle="t3Regular" color="fg.neutralMuted">
+              기기마다 패스키를 추가하면 하나를 잃어도 로그인할 수 있어요.
+            </Text>
+          </VStack>
           {screen.loading ? (
             <Text textStyle="t4Regular" color="fg.neutralSubtle">
               불러오는 중…
@@ -87,13 +89,15 @@ const SecuritySettingsActivity: ActivityComponentType<'SecuritySettings'> = () =
           )}
         </VStack>
 
-        <VStack gap="x3">
-          <Text textStyle="t5Bold" color="fg.neutral">
-            로그인 기기
-          </Text>
-          <Text textStyle="t3Regular" color="fg.neutralMuted">
-            지금 로그인된 기기와 IP예요. 모르는 항목이 있으면 종료해 주세요.
-          </Text>
+        <VStack gap="x2">
+          <VStack gap="x1">
+            <ListHeader as="h3" variant="mediumWeak">
+              로그인 기기
+            </ListHeader>
+            <Text textStyle="t3Regular" color="fg.neutralMuted">
+              지금 로그인된 기기와 IP예요. 모르는 항목이 있으면 종료해 주세요.
+            </Text>
+          </VStack>
           {screen.loading ? (
             <Text textStyle="t4Regular" color="fg.neutralSubtle">
               불러오는 중…

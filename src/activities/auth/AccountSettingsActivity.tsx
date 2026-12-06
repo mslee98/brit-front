@@ -82,7 +82,7 @@ const AccountSettingsActivity: ActivityComponentType<'AccountSettings'> = () => 
 
         <VStack gap="x2">
           <ListHeader as="h3" variant="mediumWeak">
-            설정
+            계정 · 보안
           </ListHeader>
           <List>
             <SettingsRow
@@ -90,18 +90,6 @@ const AccountSettingsActivity: ActivityComponentType<'AccountSettings'> = () => 
               detail="비밀번호 · 패스키 · 로그인 기기"
               icon={<IconKeyholeShieldLine />}
               onClick={screen.openSecuritySettings}
-            />
-            <SettingsRow
-              title="거래 설정"
-              detail="계좌 · 거래 PIN"
-              icon={<IconCardLine />}
-              onClick={screen.openTradeSettings}
-            />
-            <SettingsRow
-              title="연결된 업체"
-              detail={PARTNER_LINKS_SETTINGS_DETAIL}
-              icon={<IconPerson2Line />}
-              onClick={screen.openPartnerLinks}
             />
             <SettingsRow
               title="알림"
@@ -114,7 +102,27 @@ const AccountSettingsActivity: ActivityComponentType<'AccountSettings'> = () => 
 
         <VStack gap="x2">
           <ListHeader as="h3" variant="mediumWeak">
-            로그아웃
+            거래
+          </ListHeader>
+          <List>
+            <SettingsRow
+              title="거래 설정"
+              detail="계좌 · 거래 PIN"
+              icon={<IconCardLine />}
+              onClick={screen.openTradeSettings}
+            />
+            <SettingsRow
+              title="연결된 업체"
+              detail={PARTNER_LINKS_SETTINGS_DETAIL}
+              icon={<IconPerson2Line />}
+              onClick={screen.openPartnerLinks}
+            />
+          </List>
+        </VStack>
+
+        <VStack gap="x2">
+          <ListHeader as="h3" variant="mediumWeak">
+            세션
           </ListHeader>
           <List>
             <SettingsRow

@@ -11,6 +11,7 @@ import {
 } from '@karrotmarket/react-monochrome-icon'
 import { Icon, VStack } from '@seed-design/react'
 import { List, ListButtonItem } from 'seed-design/ui/list'
+import { ListHeader } from 'seed-design/ui/list-header'
 
 import { ActivityScreenLayout } from '../../app/layouts/ActivityScreenLayout'
 import { useTradeSettingsScreen } from '../../features/auth/hooks/useTradeSettingsScreen'
@@ -49,29 +50,42 @@ const TradeSettingsActivity: ActivityComponentType<'TradeSettings'> = () => {
       <VStack
         px="spacingX.globalGutter"
         pt="x4"
-        gap="x4"
+        gap="x6"
         style={{ paddingBottom: 'var(--app-content-bottom-padding)' }}
       >
-        <List>
-          <SettingsRow
-            title="계좌 변경"
-            detail="심사 후 반영돼요"
-            icon={<IconCardLine />}
-            onClick={screen.openChangeBankAccount}
-          />
-          <SettingsRow
-            title="거래 PIN 변경"
-            detail="현재 PIN을 확인한 뒤 바꿔요"
-            icon={<IconLockLine />}
-            onClick={screen.openChangePin}
-          />
-          <SettingsRow
-            title="거래 PIN을 잊었어요"
-            detail="본인 확인 후 다시 만들어요"
-            icon={<IconLockOpenedLine />}
-            onClick={screen.openResetPin}
-          />
-        </List>
+        <VStack gap="x2">
+          <ListHeader as="h3" variant="mediumWeak">
+            계좌
+          </ListHeader>
+          <List>
+            <SettingsRow
+              title="계좌 변경"
+              detail="심사 후 반영돼요"
+              icon={<IconCardLine />}
+              onClick={screen.openChangeBankAccount}
+            />
+          </List>
+        </VStack>
+
+        <VStack gap="x2">
+          <ListHeader as="h3" variant="mediumWeak">
+            거래 PIN
+          </ListHeader>
+          <List>
+            <SettingsRow
+              title="거래 PIN 변경"
+              detail="현재 PIN을 확인한 뒤 바꿔요"
+              icon={<IconLockLine />}
+              onClick={screen.openChangePin}
+            />
+            <SettingsRow
+              title="거래 PIN을 잊었어요"
+              detail="본인 확인 후 다시 만들어요"
+              icon={<IconLockOpenedLine />}
+              onClick={screen.openResetPin}
+            />
+          </List>
+        </VStack>
       </VStack>
     </ActivityScreenLayout>
   )
