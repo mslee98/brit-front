@@ -19,7 +19,7 @@ interface ApngPlayerProps {
  * OS 「동작 줄이기」/저전력 모드여도 APNG를 숨기지 않고 동일하게 재생합니다.
  * iOS에서 reduce 시 `null`이면 거래·가입 핵심 상태 그래픽이 빈 자리로 남아 문맥이 끊겼습니다.
  *
- * @see .cursor/rules/mobile-motion.mdc
+ * @see .claude/rules/mobile-motion.md
  * @see docs/pwa/trade-motion-diagnosis.md
  */
 export function ApngPlayer({

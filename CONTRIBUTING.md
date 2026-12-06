@@ -54,7 +54,7 @@ chore(pwa): dev SW 산출물 갱신
 
 ## Consumer UX (출시 전 필수)
 
-[앱인토스 Consumer UX](https://developers-apps-in-toss.toss.im/design/consumer-ux-guide.md) 및 `.cursor/rules/consumer-ux.mdc` 기준:
+[앱인토스 Consumer UX](https://developers-apps-in-toss.toss.im/design/consumer-ux-guide.md) 및 `.claude/rules/consumer-ux.md` 기준:
 
 - 홈/앱 **진입 직후** 전면 바텀시트·권한 요청 금지
 - AlertDialog 왼쪽 버튼: **`닫기`** (`취소` 금지)
@@ -65,7 +65,7 @@ chore(pwa): dev SW 산출물 갱신
 
 - 컴포넌트: `seed-design/ui/*`, breeze: `seed-design/breeze/*`
 - 색상: 역할 토큰 `--seed-color-fg-*`, `--seed-color-bg-*` 우선
-- CLI/마이그레이션: `.cursor/rules/seed-design.mdc`, `.agents/skills/seed-design/`
+- CLI/마이그레이션: `.claude/rules/seed-design.md`, `.agents/skills/seed-design/`
 
 ## 리뷰 관점
 

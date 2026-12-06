@@ -1,6 +1,6 @@
 # 카피 · AlertDialog 줄바꿈
 
-소비 UX 해요체·버튼 라벨은 [`.cursor/rules/consumer-ux.mdc`](../../.cursor/rules/consumer-ux.mdc), 타이포 토큰은 [`typography.md`](./typography.md).
+소비 UX 해요체·버튼 라벨은 [`.claude/rules/consumer-ux.md`](../../.claude/rules/consumer-ux.md), 타이포 토큰은 [`typography.md`](./typography.md).
 
 ## AlertDialog / BottomSheet 본문
 

@@ -37,7 +37,7 @@ function joinClassNames(...parts: Array<string | undefined>) {
  *
  * 접근성 리스크·탈출 경로(A 정적 / C 앱 토글)는 ApngPlayer와 동일합니다.
  *
- * @see .cursor/rules/mobile-motion.mdc
+ * @see .claude/rules/mobile-motion.md
  * @see docs/pwa/trade-motion-diagnosis.md
  */
 export function LottiePlayer({

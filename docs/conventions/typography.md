@@ -126,5 +126,5 @@ breeze `AnimateNumber`는 `variant` 또는 `numberTextStyle`을 타이포 소스
 
 ## 참고
 
-- SEED: `.cursor/rules/seed-design.mdc`, `.agents/skills/seed-design/references/foundation.md`
-- UX 카피(해요체): `.cursor/rules/consumer-ux.mdc`
+- SEED: `.claude/rules/seed-design.md`, `.agents/skills/seed-design/references/foundation.md`
+- UX 카피(해요체): `.claude/rules/consumer-ux.md`

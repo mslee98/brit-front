@@ -48,7 +48,7 @@ docs/
 4. [docs/domains/trade.md](docs/domains/trade.md) / [docs/domains/auth.md](docs/domains/auth.md) / [docs/domains/merchant.md](docs/domains/merchant.md)
 5. [docs/domains/api-spec.md](docs/domains/api-spec.md) — 백엔드 API req/res·fixture
 6. [CONTRIBUTING.md](CONTRIBUTING.md) — PR·커밋·리뷰 규칙
-7. `.cursor/rules/` — Consumer UX, PWA, SEED Design (에이전트·로컬 룰)
+7. `.claude/rules/` — Consumer UX, PWA, SEED Design 등 경로별 에이전트 규칙 (Claude Code)
 
 ## Activity 추가 (요약)
 

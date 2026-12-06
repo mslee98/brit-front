@@ -1,8 +1,11 @@
 ---
-description: 모바일 키패드·BottomCTA — Resize 모델, VisualViewport / VirtualKeyboard
-globs: src/**/*.{ts,tsx},src/app/styles/layout.css,index.html
-alwaysApply: false
+paths:
+  - "src/**/*.{ts,tsx}"
+  - "src/app/styles/layout.css"
+  - "index.html"
 ---
+
+<!-- Cursor `brit-front/.cursor/rules/mobile-keyboard.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # Mobile Keyboard & BottomCTA
 
@@ -95,4 +98,4 @@ SEED `.seed-app-screen__layer` 전역 덮어쓰기 금지. Home·MatchingFeed는
 - 회전 후 baseline 재계산
 - 외부·플로팅 키보드에서 불필요한 하단 공간 없음
 
-관련: [mobile-motion.mdc](mobile-motion.mdc), [consumer-ux.mdc](consumer-ux.mdc)
+관련: [mobile-motion.md](mobile-motion.md), [consumer-ux.md](consumer-ux.md)

@@ -114,9 +114,9 @@ sequenceDiagram
 
 | 영역 | 참고 |
 |------|------|
-| SEED Design | `.cursor/rules/seed-design.mdc`, `seed-design/` snippets |
-| Consumer UX | `.cursor/rules/consumer-ux.mdc` |
-| PWA | `.cursor/rules/pwa.mdc`, `docs/pwa.md` |
+| SEED Design | `.claude/rules/seed-design.md`, `seed-design/` snippets |
+| Consumer UX | `.claude/rules/consumer-ux.md` |
+| PWA | `.claude/rules/pwa.md`, `docs/pwa.md` |
 
 ## ADR
 

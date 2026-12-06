@@ -1,10 +1,11 @@
 ---
-description: Consumer UX guardrails — dark patterns, copy tone, matching discovery screen
-globs:
-  - brit-front/src/features/trade/**
-  - brit-front/src/features/orders/**
-  - brit-front/src/activities/MatchingWaitingActivity.tsx
+paths:
+  - "src/features/trade/**"
+  - "src/features/orders/**"
+  - "src/activities/MatchingWaitingActivity.tsx"
 ---
+
+<!-- Cursor `brit-front/.cursor/rules/consumer-ux.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # Consumer UX
 

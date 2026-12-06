@@ -1,11 +1,15 @@
 ---
-description: SEED Design 디자인 시스템 통합 가이드 — 셋업, 컴포넌트, 파운데이션, CLI, 마이그레이션
-alwaysApply: true
+paths:
+  - "src/**/*.{ts,tsx,css}"
+  - "seed-design/**"
+  - "seed-design.json"
 ---
+
+<!-- Cursor `brit-front/.cursor/rules/seed-design.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # SEED Design
 
-당근의 디자인 시스템 SEED Design 관련 작업 시 이 룰을 따릅니다. 상세 가이드는 `.agents/skills/seed-design/` 참조 파일을 읽습니다.
+당근의 디자인 시스템 SEED Design 관련 작업 시 이 룰을 따릅니다. 상세 가이드는 `seed-design` 스킬(`.claude/skills/seed-design` → `.agents/skills/seed-design/`)의 참조 파일을 읽습니다.
 
 ## 작업 순서
 
@@ -25,6 +29,8 @@ alwaysApply: true
    - 업그레이드 진단 → `.agents/skills/seed-design/references/upgrade.md`
 
 3. **최신 정보 조회** — llms.txt를 WebFetch로 읽거나 CLI `docs` 사용
+
+> 현재 설치 버전과 최신 메이저의 차이·업그레이드 계획은 `docs/roadmap/backlog-checklist.md` QA-8. 기능 작업 중에 메이저 업그레이드를 섞지 않는다.
 
 ## 핵심 CLI
 

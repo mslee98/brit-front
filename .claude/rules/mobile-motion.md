@@ -1,12 +1,16 @@
 ---
-description: 모바일 모션 에셋 규칙 — APNG, Lottie, PWA 캐시 (키패드는 별도)
-globs: src/**/*.{ts,tsx},public/motion/**,src/assets/lottie/**,vite.config.ts
-alwaysApply: false
+paths:
+  - "src/**/*.{ts,tsx}"
+  - "public/motion/**"
+  - "src/assets/lottie/**"
+  - "vite.config.ts"
 ---
+
+<!-- Cursor `brit-front/.cursor/rules/mobile-motion.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # Mobile Motion
 
-키패드/BottomCTA: [mobile-keyboard.mdc](mobile-keyboard.mdc)
+키패드/BottomCTA: [mobile-keyboard.md](mobile-keyboard.md)
 
 ## APNG
 
@@ -40,7 +44,7 @@ alwaysApply: false
   - 구현: [`ApngPlayer`](src/shared/components/ApngPlayer.tsx), [`LottiePlayer`](src/shared/components/LottiePlayer.tsx) — reduce 분기 없음 (주석에 리스크·탈출 경로 명시)
   - 범위 외: 금액(`AnimatedAmount`), 탭 스케일, 일부 CSS `@media (prefers-reduced-motion)` 는 기존처럼 reduce 존중
 - **이후 후보**: A(정적 포스터 표시·루프 off) / C(앱 내 모션 토글)
-- 화면당 핵심 모션 1곳 — [consumer-ux.mdc](consumer-ux.mdc) 그래픽 섹션
+- 화면당 핵심 모션 1곳 — [consumer-ux.md](consumer-ux.md) 그래픽 섹션
 
 ## breeze AnimateNumber (금액)
 

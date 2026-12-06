@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Cursor 등 AI 에이전트가 Brit 코드베이스에서 작업할 때 따를 요약 가이드입니다.
+Cursor 등 AI 에이전트(Claude Code)가 Brit 코드베이스에서 작업할 때 따를 요약 가이드입니다. 경로별 상세 규칙은 `.claude/rules/`, 스킬은 `.claude/skills/`(→ `.agents/skills/`)에 있습니다.
 
 ## 프로젝트 요약
 
 - **Brit**: Stackflow + Vite + React + SEED Design P2P 거래 미니앱
 - **네비게이션**: Next.js 아님 → Stackflow Activity 패턴 ([docs/stackflow/README.md](docs/stackflow/README.md))
-- **디자인**: SEED Design (`.cursor/rules/seed-design.mdc`, `.agents/skills/seed-design/`)
+- **디자인**: SEED Design (`.claude/rules/seed-design.md`, `.agents/skills/seed-design/`)
 
 ## 작업 전 읽을 것
 
@@ -17,7 +17,7 @@ Cursor 등 AI 에이전트가 Brit 코드베이스에서 작업할 때 따를 �
 5. API·fixture: [docs/domains/api-spec.md](docs/domains/api-spec.md), [docs/fixtures/](docs/fixtures/)
 6. 시나리오·백엔드: [docs/process/trade-scenarios.md](docs/process/trade-scenarios.md), [docs/process/trade-api.md](docs/process/trade-api.md), [docs/process/trade-disputes.md](docs/process/trade-disputes.md), [docs/process/trade-payment-ux.md](docs/process/trade-payment-ux.md), [docs/process/trade-seller-accept-flow.md](docs/process/trade-seller-accept-flow.md) (M0 정책), [brit-api M1~M4 계획](../brit-api/docs/p0/p0-5b-m1-m4-plan.md)
 7. 타이포: [docs/conventions/typography.md](docs/conventions/typography.md)
-8. UX/PWA: `.cursor/rules/consumer-ux.mdc`, `.cursor/rules/pwa.mdc`
+8. UX/PWA: `.claude/rules/consumer-ux.md`, `.claude/rules/pwa.md`
 
 ## 코드 작성 원칙
 
@@ -56,7 +56,7 @@ features/{domain}/
 | params 타입 | `src/stackflow/config.ts` → `Register` |
 
 가입: Terms → Identity → **Credentials**(loginId·닉네임·로그인 비번) → **Account**(입력만) → **Pin**(6자리, 최종 제출) → Complete(PENDING·승인 대기) → Login  
-로그인: `Login` (아이디+비번 Primary / 패스키 Secondary·P2) — Nest JWT. PENDING 계정은 로그인 불가. [docs/domains/auth.md](docs/domains/auth.md)  
+로그인: `Login` (아이디+비번 Primary / 패스키 Secondary·P2) — Nest JWT. PENDING·REJECTED도 로그인되며 `RegistrationStatus`로 가고, 거래만 막힌다(`canTrade`). SUSPENDED·WITHDRAWN만 로그인 차단. [docs/domains/auth.md](docs/domains/auth.md)  
 거래: Home → TradeCompose → MatchingWaiting(BUY) / SellOrderDetail(SELL) → Trade(입금·분할). 탭: Home / Transactions / My. 푸시: Store, Community.
 
 ## Consumer UX (차단급)
@@ -76,7 +76,7 @@ features/{domain}/
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) 따름
 - 사용자가 명시적으로 요청하기 전까지 git commit/push 하지 않음
-- plan 파일(`.cursor/plans/*`) 수정 금지 (사용자 지시 시만)
+- plan 파일 수정 금지 (사용자 지시 시만)
 
 ## 스킬
 

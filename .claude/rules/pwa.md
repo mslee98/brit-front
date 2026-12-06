@@ -1,12 +1,17 @@
 ---
-description: PWA 도입·구현 가이드 — manifest, Service Worker, 오프라인 UX, 설치 UX, Android/iOS 호환성, 토스 스타일 아키텍처
-globs: src/**/*.{ts,tsx},vite.config.ts,index.html,public/**/*
-alwaysApply: true
+paths:
+  - "vite.config.ts"
+  - "index.html"
+  - "public/**/*"
+  - "src/features/pwa/**"
+  - "src/app/**"
 ---
+
+<!-- Cursor `brit-front/.cursor/rules/pwa.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # PWA
 
-React/Vite/TypeScript 기반 PWA 도입·개선 작업 시 이 룰을 따릅니다. 상세 가이드는 `.agents/skills/pwa/` 참조 파일을 읽습니다.
+React/Vite/TypeScript 기반 PWA 도입·개선 작업 시 이 룰을 따릅니다. 상세 가이드는 `pwa` 스킬(`.claude/skills/pwa` → `.agents/skills/pwa/`)의 참조 파일을 읽습니다.
 
 **핵심 목표**: 모바일 앱처럼 보이는 것이 아니라, 네트워크 불안정·설치·오프라인·업데이트·권한·iOS/Android 차이를 겪어도 자연스럽게 사용할 수 있는 구조.
 
