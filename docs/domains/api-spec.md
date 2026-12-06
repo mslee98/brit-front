@@ -24,7 +24,7 @@
 | 홈 | `homeViewModel.mock.ts`, `homeWallet.store` | `GET /v1/me/home` |
 | 가입 SMS (레거시) | `auth.api.ts` | `POST /v1/auth/sms/send`, `POST /v1/auth/sms/verify` |
 | 최종 가입 | `completeSignup` | `POST /v1/auth/signup` → PENDING (토큰 없음) |
-| 로그인 | `loginWithPassword` | `POST /v1/auth/login` (ACTIVE만) |
+| 로그인 | `loginWithPassword` | `POST /v1/auth/login` (ACTIVE·PENDING·REJECTED 허용, 응답 `nextAction`) |
 | 토큰 갱신 | `refreshTokens` | `POST /v1/auth/refresh` |
 | 로그아웃 | `logout` | `POST /v1/auth/logout` |
 | 비밀번호 변경 | `changePassword` | `POST /v1/auth/password` (다른 기기 세션 종료) |

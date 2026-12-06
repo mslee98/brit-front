@@ -24,7 +24,7 @@
 | 계좌 | `SignupAccountActivity` | `useSignupAccountScreen` | 은행+계좌 입력만 (verify 없음) |
 | 거래 PIN·최종 가입 | `SignupPinActivity` | `useSignupPinFlow` | `completeSignup` → PENDING |
 | 완료 | `SignupCompleteActivity` | (Activity 내) | 승인 대기 → Login |
-| 로그인 | `LoginActivity` | `useLoginScreen` | loginId + password (ACTIVE만) |
+| 로그인 | `LoginActivity` | `useLoginScreen` | loginId + password (ACTIVE·PENDING·REJECTED 허용, 거래는 ACTIVE만) |
 | 설정 허브 | `AccountSettingsActivity` | `useAccountSettingsScreen` | 주제 진입 + logout |
 | 로그인·보안 | `SecuritySettingsActivity` | `useSecuritySettingsScreen` | 비밀번호·패스키·세션 |
 | 비밀번호 변경 | `ChangePasswordActivity` | `useChangePasswordScreen` | `POST /v1/auth/password` · 다른 기기 세션 종료 |
@@ -69,7 +69,7 @@ hook/UI는 facade만 호출합니다. Nest가 source of truth입니다.
 - `true`이면 mock
 - `httpClient`가 Bearer accessToken 자동 부착 · 에러는 `code ?? error` 파싱
 - signup 응답: `{ id, loginId, status: "PENDING" }` — **세션/토큰 없음**
-- login 응답: `{ user, tokens }` (`success` 없음) → `setSession` (ACTIVE만)
+- login 응답: `{ user, tokens, nextAction }` (`success` 없음) → `setSession`. `nextAction`이 `WAIT_FOR_APPROVAL`(PENDING)·`ACTION_REQUIRED`(REJECTED)면 `RegistrationStatus`로 보낸다
 - refresh: `POST /v1/auth/refresh`
 - Swagger: `http://localhost:3000/docs`
 
@@ -124,7 +124,7 @@ loginId → nickname → password(+confirm)
 
 - `create` 6자리 → secrets.transactionPin → `replace confirm`
 - confirm 일치 → nested `POST /v1/auth/signup` → **세션 없음** → `SignupComplete`
-- 응답 `status: PENDING` — 관리자 승인 후 ACTIVE에서만 로그인
+- 응답 `status: PENDING` — 로그인은 바로 가능(승인 대기 화면 `RegistrationStatus`). 관리자 승인 후 ACTIVE가 되어야 거래할 수 있다
 
 최종 제출 시점은 **Pin confirm**입니다.
 
@@ -176,7 +176,8 @@ Hook: `src/features/auth/hooks/useSignupPinFlow.ts`
 - CTA: `bottomCTABehavior="keyboardAdaptive"` (키패드 위)
 - 보조: `아이디·비밀번호 찾기` 시트 → `AccountRecovery` / `계정이 없으신가요? 회원가입` → `SignupTerms`
 - 실패: `INVALID_CREDENTIALS` 등은 뭉뚱그린 메시지, 네트워크/5xx는 `잠시 후 다시 시도해 주세요.` (아이디 존재 여부 미노출)
-- **PENDING/미승인**: `USER_PENDING` / `ACCOUNT_PENDING` / 403 → `가입 승인 대기 중이에요. 승인되면 로그인해 주세요.`
+- **PENDING/REJECTED**: 로그인 실패가 아니다. 성공 후 `nextAction`으로 `RegistrationStatus`(wait / resubmit). 거래 권한은 `getMe` `permissions.canTrade`(ACTIVE + ACTIVE 계좌)로 막는다(FE-B8)
+- **403**: `ACCOUNT_SUSPENDED`·`ACCOUNT_WITHDRAWN`·`ADMIN_LOGIN_REQUIRED`만 해당. code별 문구(`loginCredentials.ts`). 403을 일괄 「승인 대기」로 바꾸지 않는다
 
 ## 계정 복구 / 비밀번호 재설정 (P1)
 
