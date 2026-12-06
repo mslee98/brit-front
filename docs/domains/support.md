@@ -22,9 +22,9 @@
 
 1. [x] 허브에서 로그인/PIN 가이드를 끝까지 돌릴 수 있다. (FE-CS-2: §4.3–4.7도 동일)  
 2. [x] 딥링크 리프가 기존 화면(FindLoginId, Recovery, SecuritySettings, PIN change/reset)으로 간다. 로그인이 필요한 화면은 `promptAuth`로 감싼다.  
-3. [x] `chat` 리프·「상담원과 채팅」은 **지금과 같은** `openSupportContact`(시트/URL). 컨텍스트에 `topic`·`leafId`를 싣는다.  
+3. [x] `chat` 리프·「상담원과 채팅」→ `openSupportContact` (**FE-CS-3** 실채팅 · 폴백 시트/URL). 컨텍스트에 `topic`·`leafId`를 싣는다.  
 4. [x] FE-B7: 거래 상세 「문의하기」→ `SupportGuide` `trade-progress` (+`tradeId`, FE-CS-2).  
-5. [x] Nest 일반 CS 채팅·Admin 신규 화면 **없음**.
+5. [x] Nest CS REST · Admin Inquiry · 소비자 `SupportChat` (**API-CS · AD-CS · FE-CS-3**).
 
 **구현 파일 맵**
 
@@ -32,11 +32,12 @@
 |------|------|
 | 허브 Activity (`/support`) | `src/activities/SupportActivity.tsx` · `features/support/hooks/useSupportHubScreen.ts` |
 | 가이드 Activity (`/support/:topic`) | `src/activities/SupportGuideActivity.tsx` · `features/support/hooks/useSupportGuideScreen.ts` |
+| 실채팅 Activity (`/support/chat/:id`) | `src/activities/SupportChatActivity.tsx` · `features/support/hooks/useSupportChatScreen.ts` |
 | 가이드 데이터·엔진 | `features/support/guide/` — `types` · `engine` · `topics` · `trees/*` (login·pin·bank·progress·history·market·notify) |
 | 엔진 검증 | `npx tsx src/features/support/guide/engine.spec.ts` (트리 무결성 + 대표 경로) |
 | 대화 UI | `features/support/components/` — `GuideBubbles` · `GuideActions` · `SupportTopicIcon` · `support-guide.css` |
 | 카피 | `features/support/copy.ts` (트리 본문은 트리 파일) |
-| 상담 진입 | `openSupportContact.ts` · `supportContact.store.ts` · `SupportContactSheet` |
+| 상담 진입·API | `openSupportContact.ts` · `api/supportConversations.api.ts` · `supportContact.store.ts` · `SupportContactSheet` (폴백) |
 
 **UI 원칙 (MVP)**
 
@@ -44,7 +45,7 @@
 - 가이드: 챗봇형 대화 로그. 도우미 말풍선(`bg.neutralWeak`) · 내 답 말풍선(`bg.brandWeak`) · 선택지는 전체 폭 `ActionButton` neutralWeak · 이동은 brandSolid · 「이전 질문」「처음부터」 ghost.
 - 새 트리 추가 = `trees/*.ts` 작성 + `SUPPORT_GUIDE_TOPICS`에 등록 + spec 실행.
 
-**권장 착수 순서:** ~~FE-B7 → FE-CS-MVP → FE-CS-2~~ → **API-CS → AD-CS → FE-CS-3** (§14).
+**권장 착수 순서:** ~~FE-B7 → FE-CS-MVP → FE-CS-2 → API-CS → AD-CS → FE-CS-3~~. 후속: migration·ops-summary·소켓 (§14.4).
 
 ---
 
@@ -258,7 +259,7 @@ UI 셸(Queue / Chat / Inspector)은 재사용. 상세는 §9–§13 · Admin [`o
 | **FE-CS-2** | 나머지 주제 트리 §4.3–4.7 · `GuideDeeplink` 확장 · B7→진행 거래 가이드 | 완료 (2026-12) |
 | **API-CS** | SupportConversation·Message REST (§14.1). 소켓은 후속(폴링 가능) | **API 완료** (2026-12) · migration 적용 필요 |
 | **AD-CS** | Workbench `type=inquiry` Conversation 셸 (§14.2) | **Admin 완료** (2026-12) |
-| **FE-CS-3** | `chat` 리프 → 실채팅 + 메타 (§14.3) | 다음 |
+| **FE-CS-3** | `chat` 리프 → 실채팅 + 메타 (§14.3) | **FE 완료** (2026-12) |
 | (선택) 하단 탭 | 홈 · 거래내역 · 고객센터 · MY | 제품 결정 필요 |
 | 임시 채널 | `VITE_SUPPORT_CONTACT_URL` 값 채우기 (코드 변경 없음) | 운영 결정 시 · API-CS 전까지 |
 
@@ -513,17 +514,19 @@ Inquiry에는 **판결·강제완료·증빙 강제 요청** API를 두지 않�
 
 ### 14.3 FE-CS-3
 
-1. `chat` 리프·허브 CTA → Support Conversation Activity (생성/재개).  
-2. 메타 `topic`/`leafId`/`tradeId`/`source` 전달.  
-3. 메시지 목록·전송 · Admin 메시지 수신.  
-4. `openSupportContact` 시트는 **폴백**(API 실패·미배포) 또는 URL 병행.  
-5. **Done:** 가이드 chat 리프가 실채팅으로 이어지고, Admin Queue에 메타와 함께 보인다.
+1. [x] `chat` 리프·허브 CTA → Support Conversation Activity (생성/재개).  
+2. [x] 메타 `topic`/`leafId`/`tradeId`/`source` 전달.  
+3. [x] 메시지 목록·전송 · Admin 메시지 수신 (**5초 폴링** · 소켓 후속).  
+4. [x] `openSupportContact` 시트/URL은 **폴백**(API 실패·미로그인).  
+5. [x] **Done:** 가이드 chat·허브 CTA → `SupportChat` · Admin Inquiry에 메타 표시.
+
+**코드:** `supportConversations.api.ts` · `SupportChatActivity` · `useSupportChatScreen` · `openSupportContact` 실채팅 우선.
 
 ### 14.4 권장 순서 · 남은 일 (2026-12-06)
 
 ```text
-~~API-CS~~ → ~~AD-CS~~ → FE-CS-3 (다음)
-                       ├─ 배포/로컬: support 테이블·migration 정합
+~~API-CS~~ → ~~AD-CS~~ → ~~FE-CS-3~~
+후속                    ├─ 배포/로컬: support 테이블·migration 정합
                        ├─ ops-summary openInquiries / unassignedInquiries
                        └─ /support 소켓 (폴링 대체)
 (선택) 하단 탭 · VITE_SUPPORT_CONTACT_URL 임시 채널
@@ -559,3 +562,4 @@ Admin 회귀: 기존 분쟁 Conversation·판결 플로우 불변.
 | 2026-12-03 | §9–§15 실채팅·API·Admin Inquiry·슬라이스·수용 기준 추가 |
 | 2026-12-03 | API-CS 구현 반영 (§14.1 Done · 소켓/ops-summary 후속) |
 | 2026-12-03 | AD-CS Admin Inquiry Workbench 반영 (§14.2) |
+| 2026-12-06 | FE-CS-3 소비자 실채팅 반영 (§14.3 Done · 폴링) |

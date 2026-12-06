@@ -6,7 +6,7 @@
 목적: 큰 틀 우선순위와 현재 단계 미비를 한눈에 본다. 진행되면 이 문서의 체크만 갱신한다.  
 **다음 작업 큐:** [§10](#10-추천-진행-순서--다음-큐) · 알림 라우팅 SoT: [`docs/domains/notifications.md`](../domains/notifications.md) §3-2·§3-3.  
 **소비자 FE 작은 블록 SoT:** [`fe-consumer-gaps.md`](./fe-consumer-gaps.md) (FE-B1…B13 · FE-CS-*)  
-**고객센터 SoT:** [`support.md`](../domains/support.md) §7·§9–§15 (API-CS ✅ · AD-CS ✅ · **다음 FE-CS-3**)  
+**고객센터 SoT:** [`support.md`](../domains/support.md) §7·§9–§15 (API-CS ✅ · AD-CS ✅ · FE-CS-3 ✅ · 후속 migration/소켓)  
 **Admin 워크벤치 SoT:** [`brit-admin/docs/ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md) (AD-* · AD-CS ✅)
 
 범례
@@ -27,13 +27,12 @@
 | 3 | **업체 연결** | 범용 **연결 모드** 확정(§5.0): 업체 회원 유지 + BRIT 팝업 인증·code만 반환. IdP/iframe은 비기본. Intent·D13은 후속 |
 
 **최근 완료 (2026-11-25):** 알림 UX §6-1 · SEC-B1…B14 · **AC-1~4** · **NT-11** · **TQ-0** + Gate3 · **TQ-1** Postgres Int · **Admin ops 백로그**(AD-*).  
-**최근 FE/CS (2026-12):** FE-B1–B13 · FE-CS-MVP/CS-2(가이드 7주제) · **API-CS** · **AD-CS** Inquiry Workbench.  
+**최근 FE/CS (2026-12):** FE-B1–B13 · FE-CS-MVP/CS-2 · **API-CS** · **AD-CS** · **FE-CS-3** 실채팅.  
 **지금 메울 것 (우선순위):**  
-1. **FE-CS-3** — 소비자 실채팅 ([`support.md`](../domains/support.md) §14.3)  
-2. **TQ-2…3** — settle 복구 · Ops/게이트 (Production ON 전)  
-3. **AD-*** — Admin 워크벤치 잔여 ([`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md))  
-4. 로컬/배포 **support migration** 드리프트 정리 · (후속) ops-summary inquiry 카운트 · `/support` 소켓  
-5. **NT-9** · QA-5→2·3→1·4  
+1. **AD-*** — Admin 워크벤치 잔여 ([`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md)) · ~~TQ-2~~ · ~~TQ-3~~ 완료
+2. **TQ-4** — Worker Lease·멱등 (병행 가능)
+3. 로컬/배포 **support migration** 드리프트 정리 · ops-summary inquiry 카운트 · `/support` 소켓
+4. **NT-9** · QA-5→2·3→1·4 · Production ON은 §8.9 체크리스트
 **미룸:** 패스키(P2), EX-6 호가, Store/Community, 앱 내 CHARGE, 고객센터 하단 탭.
 
 ---
@@ -83,7 +82,7 @@
 | MC-1b | 업체 등록·담당자 Admin | `[x]` | API/Admin | `PartnersModule` + `/partners` 화면 | — |
 | MC-1c | Client 발급 | `[x]` | API/Admin/Partner | Admin 발급·회전·폐기 + 포털 「연동」 Sandbox 셀프 발급·재발급 (OWNER) | Production 발급 요청 흐름 |
 | MC-1d | 수수료 정책·포털 골격 | `[x]` | API/Admin/Partner | exchanges/fees 스키마 + `/partner/*` + `brit-partner` | CHARGE 연동 시 실데이터 |
-| MC-2 | CHARGE / REDEEM API | `[~]` | API | B4/B5 · Gate1–3 · **TQ-1 Int 완료** | **TQ-2…5** settle·Ops·E2E · Production ON은 TQ-2·3 후 |
+| MC-2 | CHARGE / REDEEM API | `[~]` | API | B4/B5 · Gate · TQ-1…**TQ-3** | **TQ-4…5** Lease·E2E · Production ON은 §8.9 후 |
 | MC-3 | Merchant 프론트 feature | `[~]` | FE | Embed PIN → `PAYMENT_PROCESSING` 표시(B4-1/2). 수수료 미표시. `features/merchant/` 없음 | 앱 내 사용처/내역 보강 |
 | MC-4 | 홈 「사용처」→ 재정의 | `[x]` | FE | 홈=고객센터. 연결=**My·설정 → PartnerLinks**(FE-B4: 숏컷·카피·빈 CTA) | 앱 내 CHARGE·홈 사용처 복귀 금지 |
 | MC-5 | 업체 SDK + 설치 가이드 | `[x]` | DOC/Sample | `@brit/sdk` ESM+IIFE · 샘플 · README · **§6.5 최종 DX 문서(D25)** | 패키지를 `openCharge`/`openRedeem`로 수렴 · npm/CDN 게시는 후속 |
@@ -103,7 +102,7 @@
 **완료 기준 (1차 온보딩):** 관리자가 업체 등록·담당자 연결까지 한다.  
 **완료 기준 (1차 문서·제품 CHARGE):** 업체가 Brit에 붙는 순서와 CHARGE/REDEEM 원장 1건.  
 **완료 기준 (연결 계약):** MC-P4 + §5.2.1(MC-P9 P9-1…7)/§5.2.2 정책.  
-**다음 구현 후보:** **TQ-2** settle 복구 → TQ-3 Ops/게이트 ON 검증 (`merchant.md` §18.2). ~~TQ-1~~ 완료.  
+**다음 구현 후보:** **TQ-4** Worker Lease · 또는 **AD-*** (`merchant.md` §18.2). ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ 완료.  
 **파트너 DX SoT:** `docs/domains/merchant.md` §6.5 · D25.  
 **사업·장부 기준:** `docs/architecture/brit-ecosystem-v1.md` (D19–D24는 확정 전 구현 금지. B4 CHARGE와 병행 문서만).
 
@@ -141,7 +140,7 @@
 | TX-3 | history P2P 필터 | `[x]` | API | 통합 API의 `type`/`status` 필터로 대체. `coins/history`는 원장 조회용으로 유지 | — |
 | TX-4 | FE mock 제거 | `[x]` | FE | API 연동 + 로딩/오류/빈 상태·더 보기. mock은 `VITE_USE_MOCK`에서만 | — |
 | TX-5 | 상세 보조 필드 | `[x]` | API/FE | 상대(마스킹)·은행/계좌(마스킹)·포인트·환율·진행 기록 `timeline` | — |
-| TX-6 | 문의하기 | `[x]` | FE | **FE-B7** — 상세 CTA → `openSupportContact({ tradeId })` (안내 시트/URL) | 실채팅은 [`support.md`](../domains/support.md) FE-CS-3 |
+| TX-6 | 문의하기 | `[x]` | FE | **FE-B7** → 가이드 · **FE-CS-3** `openSupportContact` 실채팅 (폴백 시트/URL) | [`support.md`](../domains/support.md) §14.3 |
 | TX-7 | 화면 실검증 | `[~]` | FE | 2026-11-07 브라우저: 10·11월 데이터, 취소 행 취소선, 유형 칩, 목록↔달력, 날짜 선택→그 날 목록·해제, 상세 진행 기록, 분석, 월 화살표 | 「더 보기」는 한 달 30건 넘는 데이터가 없어 화면 미확인(API 2페이지는 확인). 충전·환전 행은 데이터 없음 |
 
 관련: `features/transactions/`, `docs/domains/transactions.md`, `brit-api/docs/p0/p0-transactions.md`
@@ -264,7 +263,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | AD-12 | Macros/Tags/Roles | `[~]` | P2 | Admin | 샘플 명시 완료(네비·DataNotice) · 실연동 후순위 |
 | **AD-CS** | 일반 CS Inquiry Conversation | `[x]` | Phase4 | API/Admin | Workbench `type=inquiry` 완료(2026-12) · ops-summary·소켓 후속 |
 
-**권장 순서:** AD-1 → AD-2 → AD-3 → AD-4 → AD-5… (상세 의존은 SoT §7). TQ-2/3과 병행 가능. 고객센터는 **API-CS → AD-CS → FE-CS-3**.
+**권장 순서:** AD-1 → AD-2 → AD-3 → AD-4 → AD-5… (상세 의존은 SoT §7). TQ-2/3과 병행 가능. 고객센터 ~~API-CS → AD-CS → FE-CS-3~~ 완료 · 후속 §14.4.
 
 ---
 
@@ -279,22 +278,25 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | 소비자 FE-B* · CS 가이드 | ✅ | [`fe-consumer-gaps.md`](./fe-consumer-gaps.md) |
 | API-CS (`support_conversations`) | ✅ 코드 · ⚠️ 로컬 migration 드리프트 | [`support.md`](../domains/support.md) §14.1 |
 | AD-CS Inquiry Workbench | ✅ | [`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md) AD-CS · [`ops-phase2-ux-design.md`](../../../brit-admin/docs/ops-phase2-ux-design.md) §9 |
-| **FE-CS-3** 소비자 실채팅 | **다음** | [`support.md`](../domains/support.md) §14.3 |
-| TQ-2…3 · AD-* 잔여 · QA | 병행 | 이 파일 §10 · Admin 백로그 |
+| **FE-CS-3** 소비자 실채팅 | ✅ | [`support.md`](../domains/support.md) §14.3 |
+| ~~TQ-2~~ settle 복구 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.7 |
+| ~~TQ-3~~ Ops/게이트 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.8 |
+| TQ-4 · AD-* 잔여 · QA | **다음** / 병행 | 이 파일 §10 · Admin 백로그 |
 
 ### 통합 진행 순서
 
 한 번에 하나씩 닫는다. 완료하면 줄에 취소선을 긋는다.
 
 ```text
-~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~
-다음              FE-CS-3     소비자 chat → 실 Conversation (support.md §14.3)
-병행 (트랙 A)     TQ-2…3 → AD-* 잔여
+~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~
+다음 (트랙 A)     AD-* 잔여 · TQ-4 Lease
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
 틈틈이 (QA)       QA-5 → QA-2·3 → QA-1·4 · NT-9
 ```
 
-- **FE-CS-3 Done 요약:** 가이드/`chat`·허브 CTA가 API 세션으로 이어지고, Admin `type=inquiry` 큐에 `topic`/`leafId`/`tradeId`와 함께 보인다. 시트/URL은 폴백.
+- **FE-CS-3 Done 요약:** 가이드/`chat`·허브 CTA → `SupportChat` (5초 폴링). Admin Inquiry에 `topic`/`leafId`/`tradeId`/`source`. 시트/URL은 API 실패·미로그인 폴백.
+- **TQ-2 Done 요약:** 외부 SUCCEEDED + settle 내부 throw → FAILED/unlock 금지 · 예약·MS locked 유지 · 재시도 COMPLETED (T2-a/b Int).
+- **TQ-3 Done 요약:** Intent Production ON · Ops Attempt 선기록/skip/Gate3 · STATUS · HMAC Contract Unit.
 - **migration 메모:** 로컬 DB는 `synchronize: true`로 테이블이 먼저 생긴 채 `migrations` 이력이 뒤처질 수 있다. `migration:run`이 `already exists`면 스키마·이력 정합 후 support만 적용. ([`support.md`](../domains/support.md) §14.1)
 
 ### 이미 닫힌 큰 덩어리
@@ -304,14 +306,14 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
-소비자 FE-B1~B13 · 고객센터 MVP+CS-2 · API-CS · AD-CS
+소비자 FE-B1~B13 · 고객센터 MVP+CS-2 · API-CS · AD-CS · FE-CS-3
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
 
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
-| 1 | **TQ-2…3** | settle 복구 · Ops/게이트 | MC-2. Production ON 전 |
+| 1 | **TQ-4** | Worker Lease·멱등 | MC-2 · ~~TQ-3~~ |
 | 2 | **AD-*** | Admin 워크벤치 잔여 | SoT `ops-workbench-backlog.md` (AD-CS는 완료) |
 | 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
 
@@ -319,8 +321,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
-| 1 | **FE-CS-3** | 실채팅 Activity | [`support.md`](../domains/support.md) §14.3 · API/AD-CS 선행 완료 |
-| — | ~~FE-B*~~ · ~~FE-CS-MVP/2~~ · ~~API-CS~~ · ~~AD-CS~~ | | 2026-12 |
+| 1 | migration · ops-summary · `/support` 소켓 | 후속 | [`support.md`](../domains/support.md) §14.4 |
+| — | ~~FE-B*~~ · ~~FE-CS-MVP/2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ | | 2026-12 |
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
@@ -338,7 +340,7 @@ OT-2 Split Compose↔HTTP · D23 · features/merchant 앱 내 CHARGE
 NT-4 SSE Redis · MC-P3 D13 · N4b 2차(SellOrder.tradeId→내역)
 NT-2 스와이프 보관 (SEED 부재로 보류)
 AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
-고객센터: FE-CS-3 · ops-summary/소켓 · 하단 탭 — support.md §7·§14
+고객센터: migration · ops-summary/소켓 · 하단 탭 — support.md §14.4
 ```
 
 ### 새 에이전트 핸드오프 메모
@@ -347,7 +349,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. **다음 착수 기본값: FE-CS-3.** 병행 시 TQ-2 또는 AD-* 잔여.
+5. **다음 착수 기본값: AD-*** 잔여 또는 **TQ-4**. CS 후속은 migration/ops-summary/소켓. Production ON은 §8.9.
 
 ---
 

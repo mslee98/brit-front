@@ -17,7 +17,7 @@
 | C2C 구매·판매·매칭·입금·분쟁 | 동작 | Compose/MatchingWaiting/Trade/SellOrderDetail |
 | 거래소 browse → Apply | 동작 | 금액 필터·더 보기 포함 (FE-B10·B11) |
 | 아이디 찾기 · 비밀번호 재설정 · PIN 변경/분실 재설정 | 동작 | draft 유지. PIN reset = FE-B5b |
-| 고객센터 허브 · 가이드 7주제 | 동작 (FE만) | 홈·My → `Support` → 가이드. 상담은 `openSupportContact` 시트 (실채팅=API-CS→FE-CS-3) — [`support.md`](../domains/support.md) §7·§9–§15 |
+| 고객센터 허브 · 가이드 7주제 · 실채팅 | 동작 | 홈·My → `Support` → 가이드/`SupportChat`. API 실패 시 시트/URL 폴백 — [`support.md`](../domains/support.md) §7·§14.3 |
 | 앱 내 충전/환전 | Embed 전용 | 연결 목록은 My·설정 (FE-B4) |
 | Store·Community·패스키 | 플레이스홀더 | P2 (이 문서 밖) |
 
@@ -31,8 +31,8 @@
 ~~FE-B1~~ → ~~B2~~ → ~~B3~~ → ~~B4~~ → ~~B5~~ → ~~B5b~~ → ~~B6~~ → ~~B7~~ → ~~CS-MVP~~ → B8 → B9 → B10 → B11 → B12 → B13
 ```
 
-- **B1–B13 · FE-CS-MVP · FE-CS-2 · API-CS · AD-CS**: 완료 (2026-12). **다음: FE-CS-3**
-- **고객센터 후속**: **FE-CS-3** (실채팅) · ops-summary/소켓 · 하단 탭 — [`support.md`](../domains/support.md) §14
+- **B1–B13 · FE-CS-MVP · FE-CS-2 · API-CS · AD-CS · FE-CS-3**: 완료 (2026-12)
+- **고객센터 후속**: migration 정합 · ops-summary/소켓 · 하단 탭 — [`support.md`](../domains/support.md) §14.4
 - **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10
 
 ---
@@ -50,6 +50,7 @@
 | **FE-B6** | 복구 PIN 모름 · CS 안내 | `[x]` | AC-4b | placeholder 안내 시트 + `openSupportContact` 단일 경로 (2026-12). 실 URL 후속 |
 | **FE-B7** | 거래 상세 문의하기 | `[x]` | TX-6 | `openSupportContact({ source: 'transaction-detail', tradeId })` (2026-12) |
 | **FE-CS-MVP** | 고객센터 허브 + 가이드 | `[x]` | — | `Support` 허브 · `SupportGuide` 챗봇형 · 트리 login/PIN · 홈·My 진입 (2026-12) |
+| **FE-CS-3** | 소비자 실채팅 | `[x]` | API-CS | `SupportChat` · `openSupportContact` 실채팅 우선 · 5초 폴링 · 폴백 시트/URL (2026-12) |
 | **FE-B8** | `canTrade` / 환전 권한 UI | `[x]` | MC-7 | `mePermissions` + `useNewTradeBlocked` 권한 사유 · 홈 Callout · Compose/거래소/업체연결 (2026-12) |
 | **FE-B9** | 홈 지갑 전체·sellable 표시 | `[x]` | OT-3 일부 | 히어로=전체 · 메타=판매 가능/거래 중 · 판매 Compose=sellable (2026-12) |
 | **FE-B10** | 거래소 금액 필터 | `[x]` | EX-4 | 금액 프리셋 칩 → min/max 쿼리 (2026-12) |
@@ -164,14 +165,14 @@
 
 | 항목 | 이유 |
 |------|------|
-| TQ-2…3 settle · AD-* | API/Admin 트랙. backlog §10 |
+| TQ-4 Lease · AD-* | API/Admin 트랙. backlog §10 · ~~TQ-2~~ · ~~TQ-3~~ |
 | EX-6 호가 · OT-1 Store/Community · AC-6/7 패스키 | P2 |
 | `features/merchant/` 앱 내 CHARGE | 에픽. B4는 진입만 |
 | NT-9 실기기 QA | 코드 블록 아님. backlog NT-9 |
 | IN-4 설치 이미지 | DOC/에셋. 별도 |
 | QA-1…8 eslint/SEED | 품질 부채 병렬 트랙 |
 | Split Compose↔HTTP 연결 · OT-2 위젯 고도화 | D23 정책·에픽. `SplitTradeDashboard`는 존재(`[~]`) |
-| 인앱 CS 실채팅·Admin Inquiry·하단 4탭 | API-CS → AD-CS → FE-CS-3. [`support.md`](../domains/support.md) §9–§15 |
+| 인앱 CS 실채팅·Admin Inquiry·하단 4탭 | ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ 완료. 후속: 소켓·하단 탭. [`support.md`](../domains/support.md) §14.4 |
 
 ---
 
@@ -181,7 +182,7 @@
 2. 한 세션 = **한 블록**. B4처럼 옵션이 있으면 커밋/PR 본문에 A/B 선택 명시.  
 3. 상담 진입은 `openSupportContact` 단일 경로. 고객센터 화면 진입은 `push('Support')`. 규칙은 [`support.md`](../domains/support.md) §2.  
 4. 알림·SellOrderDetail 시트 규칙(N3)은 건드리지 말 것.  
-5. **다음: FE-CS-3** ([`support.md`](../domains/support.md) §14.3). 병행: TQ-2 / AD-* — [`backlog-checklist.md`](./backlog-checklist.md) §10.
+5. **다음:** AD-* / TQ-4 · CS migration/ops-summary/소켓 — [`backlog-checklist.md`](./backlog-checklist.md) §10.
 
 ---
 

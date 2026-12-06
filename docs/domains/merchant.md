@@ -11,7 +11,9 @@
 > **v1.6:** B4↔B5 최종 검토 — `locked_balance`=여력 예약(≠MS 잠금) · 업체 지갑 공통 한도 공식(§12.7) · 예약 생명주기·원장(§12.6.8)  
 > **v1.7:** Production CHARGE/REDEEM 게이트 — Intent 조기 차단 · Operations 방어선 · env 플래그 개방(§8.9)  
 > **v1.8:** B4/B5 테스트·품질 갭 고정 · TQ 백로그·우선순위(§18.2) · §12.6.7 검증 수준 표기  
-> **v1.8.1:** TQ-1 Postgres Integration (`docker-compose.test.yml` · `npm run test:int`) — §12.6.7 #4–8 Int · §18.2 현황 갱신
+> **v1.8.1:** TQ-1 Postgres Integration (`docker-compose.test.yml` · `npm run test:int`) — §12.6.7 #4–8 Int · §18.2 현황 갱신  
+> **v1.8.2:** TQ-2 settle 복구 Int (T2-a/b) · §12.6.7 #14 · §18.2.7  
+> **v1.8.3:** TQ-3 Ops/게이트 Unit · Intent ON · HMAC Contract · §18.2.8
 
 **관련 문서**
 - 생태계 v1: `docs/architecture/brit-ecosystem-v1.md`
@@ -1300,7 +1302,7 @@ REDEEM에서 “사전검사만 하고 외부 DEBIT 후 settle에서 한도 재�
 
 **개방 체크리스트 (운영)**
 
-- [ ] **TQ-2…3 완료** (§18.2) — settle 복구·Ops/게이트 자동 검증 (~~TQ-1 Int 하네스~~ 완료)
+- [x] **TQ-3 완료** (§18.2) — Ops/게이트 자동 검증 (~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~)
 - [ ] 업체 Operations HTTPS·공인 호스트·HMAC·멱등 검증 완료(Sandbox E2E · TQ-5 권장)
 - [ ] Webhook Production URL 검증
 - [ ] 해당 타입 출시 플래그만 ON · 긴급중단 OFF 확인
@@ -1631,9 +1633,9 @@ COMMIT
 | 11 | settle SUCCEEDED → consume+MS+fee · 멱등 | ✅ | ❌ | ❌ | `partner-charge-settlement.service.spec` |
 | 12 | settle FAILED → release만 · MS 미지급 | ✅ | ❌ | ❌ | |
 | 13 | 소유/증거 불일치 → RECON · locked 미가로채기 | ✅ | ❌ | ❌ | |
-| 14 | 외부 SUCCEEDED 직후 settle 내부 실패 → **FAILED 금지·예약 유지** | ❌ | ❌ | ❌ | **TQ-2** · §12.6.8 핵심 |
+| 14 | 외부 SUCCEEDED 직후 settle 내부 실패 → **FAILED 금지·예약 유지** | ✅ | ✅ | ❌ | **TQ-2 Done** · T2-a/b Int · Unit · E2E는 TQ-5 |
 | 15 | UNKNOWN → 예약 유지 · settle no-op | ✅ 부분 | ❌ | ❌ | settleIfTerminal null |
-| 16 | Production 게이트 OFF 거절 / ON 허용 · Ops 방어선 | ✅ 부분 | ❌ | ❌ | OFF·util ✅ · **플래그 ON·Ops = TQ-3** |
+| 16 | Production 게이트 OFF 거절 / ON 허용 · Ops 방어선 | ✅ | ❌ | ❌ | **TQ-3 Done** · Intent ON · Ops Attempt/skip · HMAC Contract |
 | 17 | Worker DEBIT/STATUS 분기 · CREDIT 혼선 금지 | ✅ | ❌ | ❌ | Ops 본체는 mock |
 | 18 | CHARGE/REDEEM 샘플·Embed 최종 완료 | ❌ | ❌ | ❌ | **TQ-5** · §19 |
 
@@ -2033,7 +2035,7 @@ GET    /v1/partner/payments
 2. ~~공통 예외·Embed `pendingReview`·연결 해제 가드~~ 완료 (§5.4·§8.4·§8.7)
 3. ~~**B5-0** 정책·문서~~ 완료 (v1.6 · §8.8 · §12.6–12.7 · 지갑 공통 규칙)
 4. ~~**B5-1…5**~~ Embed/비동기 REDEEM + SDK·샘플 완료(코드) (§12.6–12.7 · §8.7 · §6.5)
-5. ~~**TQ-0**~~ · ~~**TQ-1** Postgres Int~~ 완료 · **TQ-2…5** (§18.2) — Production 플래그 ON 전 필수(TQ-2·3)
+5. ~~**TQ-0**~~ · ~~**TQ-1**~~ · ~~**TQ-2**~~ · ~~**TQ-3**~~ 완료 · **TQ-4…5** (§18.2) — Production 플래그 ON은 §8.9 운영 체크리스트 후
 6. Production 게이트 플래그 개방(§8.9 체크리스트)·MC-P3(D13)·MC-P8·P9-8은 운영 준비 후
 
 연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5. 품질 SoT: §18.2.
@@ -2122,7 +2124,7 @@ brit-sample-shop/
 | 계층 | 현황 | 한계 |
 |---|---|---|
 | **Unit** | partners 모듈 Jest spec 다수 (Intent·Exchange·Coin·Settle·Worker·게이트 util·HMAC) | Coin/MS/Ops를 mock → settle/Ops 실호출은 미증명 |
-| **Integration** | **TQ-1 완료** — `test/integration/` · migrate-only · T1-a/b/c/d/f/g | CHARGE hold(T1-e)·합계 시나리오(T1-h) 미포함 · settle Int = TQ-2 |
+| **Integration** | **TQ-1·TQ-2 완료** — T1-a/b/c/d/f/g · T2-a/b settle 복구 | CHARGE hold(T1-e)·합계(T1-h) 미포함 |
 | **Contract** | HMAC/URL util만 | `partner-operations.service` / client **전용 spec 없음** |
 | **E2E** | `test/app.e2e-spec.ts` Auth·가입 리뷰 | CHARGE/REDEEM Intent→Ops→settle **없음** |
 | **문서** | §12.6.7·§8.8.5·§19 · TQ 매핑 | §12.6.7 #4–8 Int 열 갱신(v1.8.1) |
@@ -2131,8 +2133,8 @@ brit-sample-shop/
 
 | 항목 | 구현 | 업무 규칙 | 판정 |
 |---|---|---|---|
-| Production 신규 CHARGE/REDEEM | Gate1/2 조기 차단 · Gate3는 출시 재검사 없음 · 긴급중단 별도 (§8.9) | hold 전 차단 · in-flight 실행 보호 | **Gate3 정책 반영** · 플래그 ON 자동 검증은 **TQ-3** |
-| REDEEM DEBIT 성공 후 내부 오류 | settle 설계상 FAILED 금지 | §12.6.8 | 코드 의도 있음 · **자동 테스트 공백 (TQ-2)** |
+| Production 신규 CHARGE/REDEEM | Gate1/2 조기 차단 · Gate3는 출시 재검사 없음 · 긴급중단 별도 (§8.9) | hold 전 차단 · in-flight 실행 보호 | **TQ-3 Done** — ON/OFF · Ops · HMAC Unit |
+| REDEEM DEBIT 성공 후 내부 오류 | settle 설계상 FAILED 금지 | §12.6.8 | **TQ-2 Done** — T2-a Int · Unit |
 | 동시 여력 예약 | `pessimistic_write` + **Int T1-a** | 한도 내만 예약 | **Int로 증명** · Unit “동시”는 여전히 순차(네이밍 TQ-6) |
 | Hold 실패 후 Intent | `USER_AUTHORIZED`→`FAILED` (재 PIN 불가) | 사용자 재시도 UX는 CREATED 복귀 기대 가능 | **계약은 FAILED** · 신규 Intent 필요 = **잔여 제품 위험** |
 
@@ -2140,7 +2142,7 @@ brit-sample-shop/
 
 | 심각도 | 내용 | 영향 |
 |---|---|---|
-| **P0** | settle 복구 불변식 자동 검증 부재 | DEBIT 성공 후 내부 오류 시 잘못된 FAILED 위험 (TQ-2) |
+| **P0** | ~~settle 복구 불변식 자동 검증 부재~~ | ~~TQ-2 Done~~ |
 | **P0** | Operations 본체/Contract 테스트 부재 | CREDIT/DEBIT 멱등·UNKNOWN·게이트 방어선 회귀 취약 |
 | **P1** | 플래그 ON·복구 시나리오 Unit/Int 부족 | 게이트 회귀 |
 | **P1** | §12.6.7 E2E·CHARGE Int(T1-e/h) 미완 | 문서 “필수”와 검증 수준 일부 불일치 |
@@ -2154,15 +2156,15 @@ brit-sample-shop/
 |---|---|---|---|---|
 | **TQ-0** | P0 | 게이트·문서 정합 | **완료:** util + Intent/Ops · Gate3 정책 · §8.9 | — |
 | **TQ-1** | P0 | Postgres Integration 하네스 + 지갑/hold | **완료:** `docker-compose.test.yml` · `npm run test:int` · T1-a/b/c/d/f/g · migrate-only · Intent hold 실패→`FAILED` | TQ-0 |
-| **TQ-2** | P0 | Settle 복구 불변식 | 외부 SUCCEEDED + `consumeReserve`/`creditSellable` throw → Exchange **FAILED 아님** · 예약 유지 · 재시도 후 COMPLETED · (CHARGE unlock 대칭 회귀) | TQ-1 |
-| **TQ-3** | P1 | Operations + Production 게이트 | `startPartnerCredit/Debit` skip vs 플래그 ON · Attempt 선기록 · STATUS 우선 · Intent 플래그 ON create/authorize · HMAC Contract 최소셋 | TQ-0 |
+| **TQ-2** | P0 | Settle 복구 불변식 | **완료:** T2-a REDEEM · T2-b CHARGE Int · Unit · coin_ledger INSERT Trigger | TQ-1 |
+| **TQ-3** | P1 | Operations + Production 게이트 | **완료:** Intent ON · Ops Attempt/skip/Gate3 · STATUS · HMAC util/client Contract | TQ-0 |
 | **TQ-4** | P1 | Worker·Lease·멱등 | Lease 재획득 · 중복 job 실행 시 mutation 1회 · DEBIT/CREDIT 혼선 회귀를 DB job 테이블과 함께 | TQ-1 |
 | **TQ-5** | P2 | Sandbox E2E (CHARGE·REDEEM) | Intent→PIN hold→Ops(샘플)→settle→Webhook · §19 핵심 시나리오 자동화 · `test:e2e` 확장 또는 샘플 스크립트 | TQ-1…3 |
 | **TQ-6** | P2 | 문서·네이밍 정리 | §12.6.7 체크 갱신 · “동시” Unit 테스트명 정정 · §8.8.5/§19와 TQ 매핑 | TQ-1…5 진행에 맞춰 |
 
-**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → `TQ-2` → `TQ-3` → `TQ-4` → `TQ-5` (TQ-6은 병행).
+**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → ~~`TQ-2`~~ → ~~`TQ-3`~~ → `TQ-4` → `TQ-5` (TQ-6은 병행).
 
-**Production 플래그 ON 전 최소 조건:** ~~TQ-0~~ · ~~TQ-1~~ · TQ-2·TQ-3 완료 + §8.9 운영 체크리스트.
+**Production 플래그 ON 전 최소 조건:** ~~TQ-0~~ · ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ + §8.9 운영 체크리스트.
 
 #### 18.2.6 TQ-1 실행 보고 (2026-11-25)
 
@@ -2172,8 +2174,30 @@ brit-sample-shop/
 | **B 문제** | Unit만으로는 Row Lock·TX 롤백·UNIQUE·Intent 복구 미증명 |
 | **C 변경** | `docker-compose.test.yml` · `test/integration/` · `test:int` · ledger CHECK migration `175364…RedeemReserve` |
 | **D 결과** | `docker compose -f docker-compose.test.yml up -d` → `npm run test:int` → **8 passed** · 관련 Unit 55 passed |
-| **E 잔여** | T1-e CHARGE hold Int · T1-h 합계 · Hold 실패 시 Intent를 CREATED로 되돌리는 UX(이번 범위 밖) · TQ-2 settle |
+| **E 잔여** | T1-e CHARGE hold Int · T1-h 합계 · Hold 실패 시 Intent를 CREATED로 되돌리는 UX(이번 범위 밖) · ~~TQ-2 settle~~ |
 | **F 배포** | TQ-1 Done · Production ON은 TQ-2·3 후 |
+
+#### 18.2.7 TQ-2 실행 보고 (2026-12-06)
+
+| | |
+|---|---|
+| **A 현행** | settle TX 롤백·Ops warn·Worker 재시도 코드 존재 · 자동 검증 공백 |
+| **B 문제** | 외부 SUCCEEDED 후 내부 throw 시 FAILED/unlock 회귀를 Int로 못 증명 |
+| **C 변경** | Int 모듈에 Settlement+실 CoinService · `coin_ledger` INSERT Trigger · T2-a/b · Unit 보강 |
+| **D 결과** | `npm run test:int` → **10 passed** (T2-a/b 포함) · settlement Unit 통과 |
+| **E 잔여** | ~~TQ-3~~ · T1-e/h · E2E(TQ-5) |
+| **F 배포** | TQ-2 Done · Production ON은 TQ-3 + §8.9 후 |
+
+#### 18.2.8 TQ-3 실행 보고 (2026-12-06)
+
+| | |
+|---|---|
+| **A 현행** | Gate util·Intent OFF·Worker STATUS Unit 있음 · Ops/HMAC Contract 공백 |
+| **B 문제** | 플래그 ON·Attempt 선기록·Ops skip 회귀를 자동으로 못 증명 |
+| **C 변경** | Intent ON Unit · `partner-operations.service.spec` · HMAC util/client Contract |
+| **D 결과** | Intent/Ops/HMAC 관련 Unit **41 passed** |
+| **E 잔여** | TQ-4 Lease · TQ-5 E2E · §8.9 운영 체크리스트(실제 플래그 ON) |
+| **F 배포** | TQ-3 Done · Production ON은 §8.9 체크리스트 후 |
 
 #### 18.2.4 Mock 사용 경계 (이 도메인)
 
