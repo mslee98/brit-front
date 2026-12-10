@@ -1404,6 +1404,9 @@ Webhook은 BRIT이 업체 서버에 거래의 **확정 결과** 또는 주요 �
 - Operations HMAC(canonical 다줄)과 **별도 계약**. Webhook은 위 형식을 쓴다.
 - `eventId` 기반 중복 방지 · HTTPS(Production) · `WEBHOOK_SECRET` 회전 API
 - **기존 Client:** B4-5 이전 발급분은 해시만 있어 서명 불가. Admin에서 webhook secret을 **재발급·회전**한 뒤 업체 `.env`에 원문을 넣어야 한다.
+- **키 회전 유예 (2026-12-10):** API Secret·Webhook Secret·Operations 서명 키를 회전해도 이전 키를 바로 폐기하지 않는다. 24시간 동안 이전 키를 함께 인정한다(`expires_at`). 그동안 Webhook·Operations 요청에는 이전 키 서명 `X-Brit-Signature-Previous`·`X-Brit-Key-Id-Previous`를 함께 보낸다. 업체 검증기는 `X-Brit-Signature`·`X-Brit-Signature-Previous` 중 하나만 맞아도 통과시킨다. 회전 응답의 `previousKeyExpiresAt`이 유예가 끝나는 시각이다.
+- **전송 규칙 (2026-12-10):** 리다이렉트(3xx)는 따라가지 않고 `WEBHOOK_REDIRECT_NOT_ALLOWED`로 실패 처리한다. 보내기 직전에 URL 안전성을 다시 검사하고, 통과하지 못하면 Delivery를 `SKIPPED`(`WEBHOOK_URL_UNSAFE`)로 멈춘다.
+- **테스트 전송:** `POST /v1/admin/partners/:partnerId/clients/:id/webhook-test` · `POST /v1/partner/clients/:id/webhook-test`(OWNER). 실제와 같은 서명으로 `{ event: "WEBHOOK_TEST", test: true }`를 한 번 보낸다. 업체는 2xx만 응답하면 된다. Delivery·원장은 바뀌지 않는다.
 
 ### 10.4 전송 정책
 

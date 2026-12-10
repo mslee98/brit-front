@@ -11,7 +11,7 @@ import { PinField } from 'seed-design/ui/pin-field'
 import { LOTTIE_ASSETS } from '../../assets/lottie/lottieRegistry'
 import { NumericKeypad } from '../../features/auth/components/NumericKeypad'
 import { clearSession } from '../../features/auth/stores/authSession.store'
-import { ApiError } from '../../shared/api/errors'
+import { ApiError, isRequestTimeoutError } from '../../shared/api/errors'
 import { ApngPlayer } from '../../shared/components/ApngPlayer'
 import { LottiePlayer } from '../../shared/components/LottiePlayer'
 import { RESULT_HERO_LOTTIE_SIZE } from '../../shared/constants/motion'
@@ -452,6 +452,17 @@ export function EmbedPayApp({ intentId }: { intentId: string | null }) {
           }
         } catch {
           // 재조회도 실패 — 아래 확인 불가로 안내
+        }
+        if (isRequestTimeoutError(error)) {
+          // 응답만 늦었을 수 있다 — 실패로 단정하지 않고 확인 중 화면에서 상태를 폴링한다.
+          setView({ kind: 'processing', intent })
+          if (intent.returnOrigin) {
+            postPayResult(intent.returnOrigin, {
+              status: 'PROCESSING',
+              intentId: intent.intentId,
+            })
+          }
+          return
         }
         setView({
           kind: 'error',

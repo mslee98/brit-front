@@ -17,7 +17,15 @@ interface HttpRequestOptions {
   skipAuth?: boolean
   /** 갱신 후 재시도한 요청. 401이 다시 나오면 세션을 버린다. */
   retried?: boolean
+  /** 응답 대기 상한(ms). 기본 DEFAULT_REQUEST_TIMEOUT_MS. */
+  timeoutMs?: number
 }
+
+/** 응답이 이 시간 안에 오지 않으면 REQUEST_TIMEOUT으로 끊는다. 무한 로딩을 막기 위한 상한이다. */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
+
+export const REQUEST_TIMEOUT_MESSAGE =
+  '응답이 늦어요. 요청이 처리됐을 수 있으니 잠시 후 상태를 확인해 주세요.'
 
 interface RefreshedTokens {
   accessToken: string
@@ -91,7 +99,15 @@ function isPinCredentialError(error: ApiError): boolean {
 }
 
 export async function httpRequest<T>(path: string, options: HttpRequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, headers, signal, skipAuth = false, retried = false } = options
+  const {
+    method = 'GET',
+    body,
+    headers,
+    signal,
+    skipAuth = false,
+    retried = false,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  } = options
   const url = `${getBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`
 
   const authHeaders: Record<string, string> = {}
@@ -102,11 +118,22 @@ export async function httpRequest<T>(path: string, options: HttpRequestOptions =
     }
   }
 
+  // 호출자 signal과 자체 타임아웃을 합친다. 어느 쪽이 끊었는지는 timedOut으로 구분한다.
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  const onCallerAbort = () => controller.abort()
+  if (signal?.aborted) controller.abort()
+  else signal?.addEventListener('abort', onCallerAbort, { once: true })
+
   let response: Response
   try {
     response = await fetch(url, {
       method,
-      signal,
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -116,7 +143,13 @@ export async function httpRequest<T>(path: string, options: HttpRequestOptions =
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
+    if (timedOut) {
+      throw new ApiError(API_ERROR_CODES.REQUEST_TIMEOUT, REQUEST_TIMEOUT_MESSAGE)
+    }
     throw new ApiError(API_ERROR_CODES.NETWORK_ERROR, '네트워크 요청에 실패했어요')
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onCallerAbort)
   }
 
   if (!response.ok) {

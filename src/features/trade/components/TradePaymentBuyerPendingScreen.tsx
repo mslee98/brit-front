@@ -31,6 +31,7 @@ import type { TradeDetailViewModel } from '../types'
 import { copyToClipboard } from '../utils/copyToClipboard'
 import {
   getReportPaymentErrorMessage,
+  getTradeActionErrorVariant,
   logReportPaymentDev,
   releaseOverlayFocus,
 } from '../utils/reportPaymentFeedback'
@@ -128,7 +129,7 @@ export function TradePaymentBuyerPendingScreen({
         status: trade.status,
         version: trade.version,
       })
-      showSnackbar(snackbar, getReportPaymentErrorMessage(error), 'critical')
+      showSnackbar(snackbar, getReportPaymentErrorMessage(error), getTradeActionErrorVariant(error))
     }
   }
 

@@ -2,6 +2,8 @@ export const API_ERROR_CODES = {
   BANKS_FETCH_FAILED: 'BANKS_FETCH_FAILED',
   HTTP_ERROR: 'HTTP_ERROR',
   NETWORK_ERROR: 'NETWORK_ERROR',
+  /** 응답이 기본 제한 시간 안에 오지 않음 — 서버에서는 처리됐을 수 있다. 실패로 단정하지 말고 상태를 다시 조회한다. */
+  REQUEST_TIMEOUT: 'REQUEST_TIMEOUT',
   NICKNAME_ALREADY_EXISTS: 'NICKNAME_ALREADY_EXISTS',
   LOGIN_ID_ALREADY_EXISTS: 'LOGIN_ID_ALREADY_EXISTS',
   INVALID_LOGIN_ID: 'INVALID_LOGIN_ID',
@@ -92,6 +94,11 @@ export function toApiErrorCode(raw: string | undefined): ApiErrorCode {
     return LEGACY_ERROR_ALIAS[raw]
   }
   return API_ERROR_CODES.HTTP_ERROR
+}
+
+/** 응답이 늦어 결과를 모르는 상태인지. 머니 POST는 이 경우 실패가 아니라 「확인 중」으로 보여 준다. */
+export function isRequestTimeoutError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === API_ERROR_CODES.REQUEST_TIMEOUT
 }
 
 export class ApiError extends Error {

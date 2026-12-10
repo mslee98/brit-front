@@ -1,6 +1,7 @@
 /**
  * Trade session mutations — create / payment / cancel / focus.
  */
+import { isRequestTimeoutError } from '../../../shared/api/errors'
 import { krwToCoin } from '../../../shared/utils/formatAmount'
 import { PAYMENT_DEADLINE_MINUTES, SELLER_CONFIRM_DEADLINE_MINUTES } from '../constants'
 import {
@@ -17,6 +18,7 @@ import {
   confirmRefundHttp,
   markUnpaidHttp,
   denyPaymentHttp,
+  getMyTrade,
   openDisputeHttp,
   reportPaymentHttp,
   reportRefundHttp,
@@ -24,6 +26,7 @@ import {
   shouldUseTradesHttpApi,
   withdrawPaymentReportHttp,
 } from '../api/trades.api'
+import type { ServerTradeResponse } from '../types'
 import { buildSplitPlan, buildSplitPlanWithUnit } from '../utils/splitPlan'
 import {
   activeSplitGroup,
@@ -48,6 +51,35 @@ import {
   createSplitTradeOrder,
   isSplitGroupInProgress,
 } from './tradeSession.split'
+
+/**
+ * 거래 변경 POST가 타임아웃되면 서버에서는 처리됐을 수 있다.
+ * 실패로 단정하지 않고 거래를 다시 조회해 상태가 바뀌었으면 성공으로 이어 가고,
+ * 그대로면 최신 상태를 반영한 뒤 REQUEST_TIMEOUT을 그대로 던져 화면이 「확인 중」 안내를 하게 한다.
+ */
+async function callTradeMutation(
+  tradeId: string,
+  call: () => Promise<ServerTradeResponse>,
+): Promise<ServerTradeResponse> {
+  const statusBefore = tradesById.get(tradeId)?.status
+  try {
+    return await call()
+  } catch (error) {
+    if (!isRequestTimeoutError(error)) throw error
+    let latest: ServerTradeResponse
+    try {
+      latest = await getMyTrade(tradeId)
+    } catch {
+      throw error
+    }
+    if (statusBefore !== undefined && latest.status !== statusBefore) {
+      return latest
+    }
+    setTradeRecord(serverResponseToTradeRecord(latest))
+    notify()
+    throw error
+  }
+}
 
 function startMatchingForTrade(trade: TradeRecord) {
   setActiveTrade(trade)
@@ -117,7 +149,7 @@ export async function createTradeOrder(
 
 export async function reportPayment(tradeId: string, version: number): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await reportPaymentHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => reportPaymentHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -147,7 +179,7 @@ export async function withdrawPaymentReport(
   version: number,
 ): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await withdrawPaymentReportHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => withdrawPaymentReportHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -173,7 +205,7 @@ export async function withdrawPaymentReport(
 
 export async function denyPayment(tradeId: string, version: number): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await denyPaymentHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => denyPaymentHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -203,7 +235,7 @@ export async function denyPayment(tradeId: string, version: number): Promise<Tra
 
 export async function openDispute(tradeId: string, reason?: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await openDisputeHttp(tradeId, reason)
+    const dto = await callTradeMutation(tradeId, () => openDisputeHttp(tradeId, reason))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -233,7 +265,7 @@ export async function openDispute(tradeId: string, reason?: string): Promise<Tra
 
 export async function confirmPayment(tradeId: string, version: number): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await confirmPaymentHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => confirmPaymentHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -274,7 +306,7 @@ export async function confirmPayment(tradeId: string, version: number): Promise<
 
 export async function cancelTrade(tradeId: string, version: number, reason?: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await cancelTradeHttp(tradeId, reason)
+    const dto = await callTradeMutation(tradeId, () => cancelTradeHttp(tradeId, reason))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     setActiveTrade(updated)
@@ -316,7 +348,7 @@ export async function cancelTrade(tradeId: string, version: number, reason?: str
 
 export async function requestCancellation(tradeId: string, reason?: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await requestCancellationHttp(tradeId, reason)
+    const dto = await callTradeMutation(tradeId, () => requestCancellationHttp(tradeId, reason))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -327,7 +359,7 @@ export async function requestCancellation(tradeId: string, reason?: string): Pro
 
 export async function agreeCancellation(tradeId: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await agreeCancellationHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => agreeCancellationHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -338,7 +370,7 @@ export async function agreeCancellation(tradeId: string): Promise<TradeRecord> {
 
 export async function reportRefund(tradeId: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await reportRefundHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => reportRefundHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -349,7 +381,7 @@ export async function reportRefund(tradeId: string): Promise<TradeRecord> {
 
 export async function confirmRefund(tradeId: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await confirmRefundHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => confirmRefundHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()
@@ -360,7 +392,7 @@ export async function confirmRefund(tradeId: string): Promise<TradeRecord> {
 
 export async function markUnpaid(tradeId: string): Promise<TradeRecord> {
   if (shouldUseTradesHttpApi()) {
-    const dto = await markUnpaidHttp(tradeId)
+    const dto = await callTradeMutation(tradeId, () => markUnpaidHttp(tradeId))
     const updated = serverResponseToTradeRecord(dto)
     setTradeRecord(updated)
     notify()

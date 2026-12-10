@@ -25,6 +25,7 @@ import { CONFIRM_LOTTIE_FRAME_STYLE } from '../constants/waitingHero'
 import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 import { useTradeDetail } from '../hooks/useTradeDetail'
 import type { TradeDetailViewModel, TradeRecord } from '../types'
+import { getReportPaymentErrorMessage, getTradeActionErrorVariant } from '../utils/reportPaymentFeedback'
 import { TradePaymentConfirmAlertDialog } from './TradePaymentConfirmAlertDialog'
 import { TradePaymentInfoSheet } from './TradePaymentInfoSheet'
 import { UserSummary } from './UserSummary'
@@ -68,9 +69,9 @@ export function TradePaymentSellerConfirmScreen({
   const runAction = async (action: () => Promise<unknown>) => {
     try {
       await startLoading(action())
-    } catch {
-      showSnackbar(snackbar, '요청을 처리하지 못했어요.', 'critical')
-      throw new Error('TRADE_ACTION_FAILED')
+    } catch (error) {
+      showSnackbar(snackbar, getReportPaymentErrorMessage(error), getTradeActionErrorVariant(error))
+      throw new Error('TRADE_ACTION_FAILED', { cause: error })
     }
   }
 
