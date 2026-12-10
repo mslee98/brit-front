@@ -257,7 +257,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | AD-4 | 사용자–업체 연결 실연동 | `[x]` | P0 | API/Admin | 양측 GET·탭/위젯 완료 · 생성/해제 UI 후속 |
 | AD-5 | 운영 홈 대시보드 | `[x]` | P1 | API/Admin | **대체 완료(2026-12-10 확인):** 역할별 홈(`/dashboard/partners` · `/workbench`) + 회원 대시보드 KPI·실시간 + Workbench 큐. `ops-dashboard` API는 만들지 않음 · 권한: 화면·API 모두 리더·SYS_ADMIN(2026-12-10 재확인, 불일치 없음) |
 | AD-6 | 전역 업체 현황 | `[x]` | P1 | API/Admin | **대체 완료(2026-12-10 확인):** 업체 대시보드(오늘 전환·미정산·대사 대기 순위). **Job 이상은 AD-8로 이관** · `ops-metrics` API는 만들지 않음 |
-| AD-7 | Fee Accrual 목록·정산 | `[ ]` | P1 | API/Admin | accrued KPI → 원장 UI |
+| AD-7 | Fee Accrual 목록·정산 | `[x]` | P1 | API/Admin | **A 목록(2026-12-10)** `GET /admin/partners/:id/fee-accruals` + 「수수료 내역」 탭 · **B 정산(2026-12-11)** 업체 정산 정책(수수료 정책 정산 필드 이관·제거) · 기간 정산서(당기/이월) · 입금(USDT·계좌이체) 등록·배분(부분·일괄·초과) · 무효·취소는 SYS_ADMIN · 「정산」 탭·정산서 상세 · 대시보드 받을 돈 재구성. **후속:** 포털 정산 화면 · 체인/은행 API 연동 |
 | AD-8 | 알림 이벤트·deep-link | `[x]` | P1 | API/Admin | 계좌·대사 deep-link·이벤트 · **지급 작업 이상**(2026-12-10): 알림 `PARTNER_EXCHANGE_JOB_ABNORMAL`(종류 불일치 · 예외 반복, 거래당 1건) + 업체 대시보드 ⑨ `GET …/partners/jobs` |
 | AD-9 | 라이브 매칭·거래 보드 | `[ ]` | P2 | API/Admin | 폴링→WS |
 | AD-10 | 업체 자산·게이트 UI | `[ ]` | P2 | Admin | assets·환경·플래그 표시 |
@@ -295,7 +295,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ```text
 ~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~ · ~~TQ-4~~ · ~~TQ-5~~
-다음 (트랙 A)     AD-7 수수료 적립·정산 · ~~AD-5·6 확인~~ · ~~AD-8~~
+다음 (트랙 A)     포털 정산 화면(AD-7 후속) · ~~AD-7 A 목록~~ · ~~AD-7 B 정산~~ · ~~AD-5·6 확인~~ · ~~AD-8~~
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
 틈틈이 (QA)       QA-2·3 → QA-1·4 · NT-9
 ```
@@ -322,7 +322,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 |------|-----|------|------|
 | ~~1~~ | ~~**TQ-4**~~ | Worker Lease·멱등 ✅ 2026-12-10 | merchant.md §18.2.9 |
 | ~~1~~ | ~~**TQ-5**~~ | Sandbox E2E (CHARGE·REDEEM) ✅ 2026-12-10 | merchant.md §18.2.10 |
-| 2 | **AD-*** | Admin 워크벤치 잔여 | **AD-7** 수수료 적립·정산. ~~AD-5·6~~ 대시보드로 대체 · ~~AD-8~~ 지급 작업 이상 알림·지표 완료(2026-12-10). SoT `ops-workbench-backlog.md` |
+| 2 | **AD-*** | Admin 워크벤치 잔여 | ~~AD-7~~ 수수료 내역(2026-12-10)·정산(2026-12-11) 완료 — 후속은 포털 정산 화면·체인/은행 API 연동. ~~AD-5·6~~ 대시보드로 대체 · ~~AD-8~~ 지급 작업 이상 알림·지표 완료(2026-12-10). SoT `ops-workbench-backlog.md` |
 | 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
 
 ### 트랙 B / 고객센터
