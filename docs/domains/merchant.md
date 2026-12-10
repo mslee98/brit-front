@@ -2038,7 +2038,7 @@ GET    /v1/partner/payments
 2. ~~공통 예외·Embed `pendingReview`·연결 해제 가드~~ 완료 (§5.4·§8.4·§8.7)
 3. ~~**B5-0** 정책·문서~~ 완료 (v1.6 · §8.8 · §12.6–12.7 · 지갑 공통 규칙)
 4. ~~**B5-1…5**~~ Embed/비동기 REDEEM + SDK·샘플 완료(코드) (§12.6–12.7 · §8.7 · §6.5)
-5. ~~**TQ-0**~~ · ~~**TQ-1**~~ · ~~**TQ-2**~~ · ~~**TQ-3**~~ 완료 · **TQ-4…5** (§18.2) — Production 플래그 ON은 §8.9 운영 체크리스트 후
+5. ~~**TQ-0**~~ · ~~**TQ-1**~~ · ~~**TQ-2**~~ · ~~**TQ-3**~~ · ~~**TQ-4**~~ 완료 · **TQ-5** (§18.2) — Production 플래그 ON은 §8.9 운영 체크리스트 후
 6. Production 게이트 플래그 개방(§8.9 체크리스트)·MC-P3(D13)·MC-P8·P9-8은 운영 준비 후
 
 연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5. 품질 SoT: §18.2.
@@ -2161,11 +2161,11 @@ brit-sample-shop/
 | **TQ-1** | P0 | Postgres Integration 하네스 + 지갑/hold | **완료:** `docker-compose.test.yml` · `npm run test:int` · T1-a/b/c/d/f/g · migrate-only · Intent hold 실패→`FAILED` | TQ-0 |
 | **TQ-2** | P0 | Settle 복구 불변식 | **완료:** T2-a REDEEM · T2-b CHARGE Int · Unit · coin_ledger INSERT Trigger | TQ-1 |
 | **TQ-3** | P1 | Operations + Production 게이트 | **완료:** Intent ON · Ops Attempt/skip/Gate3 · STATUS · HMAC util/client Contract | TQ-0 |
-| **TQ-4** | P1 | Worker·Lease·멱등 | Lease 재획득 · 중복 job 실행 시 mutation 1회 · DEBIT/CREDIT 혼선 회귀를 DB job 테이블과 함께 | TQ-1 |
+| **TQ-4** | P1 | Worker·Lease·멱등 | **완료:** T4-a…f Int (다중 워커 SKIP LOCKED · Lease 재획득 후 STATUS만 · stale fence 거부 · 동시 mutation 1회 · STATUS_SYNC 미호출 REDEEM→DEBIT · job/거래 종류 불일치 차단) · Worker가 CREDIT/DEBIT을 거래 종류로 결정 · secret_type 제약 마이그레이션 | TQ-1 |
 | **TQ-5** | P2 | Sandbox E2E (CHARGE·REDEEM) | Intent→PIN hold→Ops(샘플)→settle→Webhook · §19 핵심 시나리오 자동화 · `test:e2e` 확장 또는 샘플 스크립트 | TQ-1…3 |
 | **TQ-6** | P2 | 문서·네이밍 정리 | §12.6.7 체크 갱신 · “동시” Unit 테스트명 정정 · §8.8.5/§19와 TQ 매핑 | TQ-1…5 진행에 맞춰 |
 
-**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → ~~`TQ-2`~~ → ~~`TQ-3`~~ → `TQ-4` → `TQ-5` (TQ-6은 병행).
+**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → ~~`TQ-2`~~ → ~~`TQ-3`~~ → ~~`TQ-4`~~ → `TQ-5` (TQ-6은 병행).
 
 **Production 플래그 ON 전 최소 조건:** ~~TQ-0~~ · ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ + §8.9 운영 체크리스트.
 
@@ -2199,8 +2199,19 @@ brit-sample-shop/
 | **B 문제** | 플래그 ON·Attempt 선기록·Ops skip 회귀를 자동으로 못 증명 |
 | **C 변경** | Intent ON Unit · `partner-operations.service.spec` · HMAC util/client Contract |
 | **D 결과** | Intent/Ops/HMAC 관련 Unit **41 passed** |
-| **E 잔여** | TQ-4 Lease · TQ-5 E2E · §8.9 운영 체크리스트(실제 플래그 ON) |
+| **E 잔여** | ~~TQ-4 Lease~~ · TQ-5 E2E · §8.9 운영 체크리스트(실제 플래그 ON) |
 | **F 배포** | TQ-3 Done · Production ON은 §8.9 체크리스트 후 |
+
+#### 18.2.9 TQ-4 실행 보고 (2026-12-10)
+
+| | |
+|---|---|
+| **A 현행** | Worker Lease(`FOR UPDATE SKIP LOCKED` · fence) · Attempt 선기록 · Exchange 행 잠금 실행권 코드 존재 · Worker Unit만 있음 |
+| **B 문제** | ① 첫 실행이 예외 등으로 `STATUS_SYNC`가 되면, 한 번도 보내지 않은 거래도 STATUS부터 불러 Exchange가 `PARTNER_PROCESSING`·`UNKNOWN`으로 넘어가고 CREDIT/DEBIT을 영영 보내지 못함 → 20회 뒤 가짜 대사 대기 ② CREDIT/DEBIT을 job 라벨로 골라 긴급중단 PAUSED 라벨이 거래 종류와 어긋날 수 있음 ③ **마이그레이션 DB의 `ck_partner_client_secrets_type`에 `OPERATIONS_SIGNING_SECRET`이 없어 Operations 서명 키 저장 불가**(로컬은 synchronize라 미발견) |
+| **C 변경** | Worker: 변경 호출을 거래 종류로 결정(`mutationJobTypeFor`: CHARGE=CREDIT, REDEEM=DEBIT) · CREDIT/DEBIT Attempt가 0건이고 `ASSET_LOCKED`+`NOT_REQUESTED`면 job 종류와 무관하게 변경 호출 먼저 · job 라벨과 거래 종류가 어긋나면 호출 없이 job `FAILED`(`JOB_TYPE_MISMATCH`)+Exchange `RECONCILIATION_REQUIRED`+관리자 알림 · 마이그레이션 `1753690000000-AllowOperationsSigningSecretType` · Int 하네스 `setup/worker-int.ts`(실 Worker·Jobs·Operations + 업체 HTTP 대역) · T4-a…f |
+| **D 결과** | `npm run test:int` → **29 passed** (T4 6건 포함) · Worker Unit 12 · 전체 Unit 495. 수정 전 Worker로 T4를 돌리면 T4-e·T4-f 실패 확인 |
+| **E 잔여** | TQ-5 E2E · 이미 STATUS가 먼저 나가 `PARTNER_PROCESSING`·`UNKNOWN`이 된 기존 건은 자동 복구하지 않음(대사 화면에서 처리) · 장시간 처리 중 Lease 연장(heartbeat)은 없음 — Lease 30s > Operations 타임아웃 8s 전제 |
+| **F 배포** | TQ-4 Done · 마이그레이션 실행 필요(`migration:run`) · Production ON은 §8.9 체크리스트 후 |
 
 #### 18.2.4 Mock 사용 경계 (이 도메인)
 

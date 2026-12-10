@@ -31,7 +31,7 @@
 **최근 업체 연동 (2026-12-10):** **MC-P10** 업체 도메인·연동 주소 이전 안전장치 · 요청 타임아웃 「확인 중」 · **QA-5** 완료 확인.  
 **지금 메울 것 (우선순위):**  
 1. **AD-*** — Admin 워크벤치 잔여 ([`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md)) · ~~TQ-2~~ · ~~TQ-3~~ 완료
-2. **TQ-4** — Worker Lease·멱등 (병행 가능)
+2. ~~**TQ-4**~~ Worker Lease·멱등 완료 (2026-12-10) · 다음 **TQ-5** E2E
 3. 로컬/배포 **support migration** 드리프트 정리 · ops-summary inquiry 카운트 · `/support` 소켓
 4. **NT-9** · QA-2·3→1·4 · Production ON은 §8.9 체크리스트
 **미룸:** 패스키(P2), EX-6 호가, Store/Community, 앱 내 CHARGE, 고객센터 하단 탭.
@@ -83,7 +83,7 @@
 | MC-1b | 업체 등록·담당자 Admin | `[x]` | API/Admin | `PartnersModule` + `/partners` 화면 | — |
 | MC-1c | Client 발급 | `[x]` | API/Admin/Partner | Admin 발급·회전·폐기 + 포털 「연동」 Sandbox 셀프 발급·재발급 (OWNER) | Production 발급 요청 흐름 |
 | MC-1d | 수수료 정책·포털 골격 | `[x]` | API/Admin/Partner | exchanges/fees 스키마 + `/partner/*` + `brit-partner` | CHARGE 연동 시 실데이터 |
-| MC-2 | CHARGE / REDEEM API | `[~]` | API | B4/B5 · Gate · TQ-1…**TQ-3** | **TQ-4…5** Lease·E2E · Production ON은 §8.9 후 |
+| MC-2 | CHARGE / REDEEM API | `[~]` | API | B4/B5 · Gate · TQ-1…**TQ-4** | **TQ-5** E2E · Production ON은 §8.9 후 |
 | MC-3 | Merchant 프론트 feature | `[~]` | FE | Embed PIN → `PAYMENT_PROCESSING` 표시(B4-1/2). 수수료 미표시. `features/merchant/` 없음 | 앱 내 사용처/내역 보강 |
 | MC-4 | 홈 「사용처」→ 재정의 | `[x]` | FE | 홈=고객센터. 연결=**My·설정 → PartnerLinks**(FE-B4: 숏컷·카피·빈 CTA) | 앱 내 CHARGE·홈 사용처 복귀 금지 |
 | MC-5 | 업체 SDK + 설치 가이드 | `[x]` | DOC/Sample | `@brit/sdk` ESM+IIFE · 샘플 · README · **§6.5 최종 DX 문서(D25)** | 패키지를 `openCharge`/`openRedeem`로 수렴 · npm/CDN 게시는 후속 |
@@ -104,7 +104,7 @@
 **완료 기준 (1차 온보딩):** 관리자가 업체 등록·담당자 연결까지 한다.  
 **완료 기준 (1차 문서·제품 CHARGE):** 업체가 Brit에 붙는 순서와 CHARGE/REDEEM 원장 1건.  
 **완료 기준 (연결 계약):** MC-P4 + §5.2.1(MC-P9 P9-1…7)/§5.2.2 정책.  
-**다음 구현 후보:** **TQ-4** Worker Lease · 또는 **AD-*** (`merchant.md` §18.2). ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ 완료.  
+**다음 구현 후보:** **TQ-5** E2E · 또는 **AD-*** (`merchant.md` §18.2). ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~TQ-4~~ 완료.  
 **파트너 DX SoT:** `docs/domains/merchant.md` §6.5 · D25.  
 **사업·장부 기준:** `docs/architecture/brit-ecosystem-v1.md` (D19–D24는 확정 전 구현 금지. B4 CHARGE와 병행 문서만).
 
@@ -285,15 +285,16 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | ~~TQ-2~~ settle 복구 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.7 |
 | ~~TQ-3~~ Ops/게이트 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.8 |
 | MC-P10 업체 연동 주소 이전 안전장치 | ✅ | [`p0-partner-admin-onboarding.md`](../../../brit-api/docs/p0/p0-partner-admin-onboarding.md) §3 · 런북 [`runbook-partner-endpoint-migration.md`](../../../brit-admin/docs/runbook-partner-endpoint-migration.md) |
-| TQ-4 · AD-* 잔여 · QA | **다음** / 병행 | 이 파일 §10 · Admin 백로그 |
+| ~~TQ-4~~ Worker Lease·멱등 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.9 |
+| AD-* 잔여 · TQ-5 · QA | **다음** / 병행 | 이 파일 §10 · Admin 백로그 |
 
 ### 통합 진행 순서
 
 한 번에 하나씩 닫는다. 완료하면 줄에 취소선을 긋는다.
 
 ```text
-~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~
-다음 (트랙 A)     TQ-4 Lease · AD-* 잔여 (AD-7 · AD-8 Job · AD-5·6 확인)
+~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~ · ~~TQ-4~~
+다음 (트랙 A)     AD-* 잔여 (AD-7 · AD-8 Job · AD-5·6 확인) · TQ-5 E2E
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
 틈틈이 (QA)       QA-2·3 → QA-1·4 · NT-9
 ```
@@ -318,7 +319,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
-| 1 | **TQ-4** | Worker Lease·멱등 | MC-2 · ~~TQ-3~~ |
+| ~~1~~ | ~~**TQ-4**~~ | Worker Lease·멱등 ✅ 2026-12-10 | merchant.md §18.2.9 |
+| 1 | **TQ-5** | Sandbox E2E (CHARGE·REDEEM) | MC-2 · Production ON 전 |
 | 2 | **AD-*** | Admin 워크벤치 잔여 | AD-7 수수료 적립·정산 · AD-8 Job 이상 이벤트 · AD-5·6은 대시보드로 채워졌는지 확인. SoT `ops-workbench-backlog.md` |
 | 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
 
@@ -354,7 +356,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. **다음 착수 기본값: TQ-4** (Production ON 전 마지막 핵심 조건) 또는 **AD-*** 잔여. CS 후속은 migration/ops-summary/소켓. Production ON은 §8.9.
+5. **다음 착수 기본값: AD-*** 잔여 또는 **TQ-5** E2E. ~~TQ-4~~ 완료(2026-12-10). CS 후속은 migration/ops-summary/소켓. Production ON은 §8.9.
 
 ---
 
