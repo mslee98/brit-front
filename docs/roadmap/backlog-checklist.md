@@ -1,7 +1,7 @@
 # Brit 미비 작업 체크리스트
 
 작성일: 2026-10-17  
-갱신: 2026-12-06  
+갱신: 2026-12-10  
 범위: `brit-front` + `brit-api` + `brit-admin` (코드·문서 기준)  
 목적: 큰 틀 우선순위와 현재 단계 미비를 한눈에 본다. 진행되면 이 문서의 체크만 갱신한다.  
 **다음 작업 큐:** [§10](#10-추천-진행-순서--다음-큐) · 알림 라우팅 SoT: [`docs/domains/notifications.md`](../domains/notifications.md) §3-2·§3-3.  
@@ -28,11 +28,12 @@
 
 **최근 완료 (2026-11-25):** 알림 UX §6-1 · SEC-B1…B14 · **AC-1~4** · **NT-11** · **TQ-0** + Gate3 · **TQ-1** Postgres Int · **Admin ops 백로그**(AD-*).  
 **최근 FE/CS (2026-12):** FE-B1–B13 · FE-CS-MVP/CS-2 · **API-CS** · **AD-CS** · **FE-CS-3** 실채팅.  
+**최근 업체 연동 (2026-12-10):** **MC-P10** 업체 도메인·연동 주소 이전 안전장치 · 요청 타임아웃 「확인 중」 · **QA-5** 완료 확인.  
 **지금 메울 것 (우선순위):**  
 1. **AD-*** — Admin 워크벤치 잔여 ([`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md)) · ~~TQ-2~~ · ~~TQ-3~~ 완료
 2. **TQ-4** — Worker Lease·멱등 (병행 가능)
 3. 로컬/배포 **support migration** 드리프트 정리 · ops-summary inquiry 카운트 · `/support` 소켓
-4. **NT-9** · QA-5→2·3→1·4 · Production ON은 §8.9 체크리스트
+4. **NT-9** · QA-2·3→1·4 · Production ON은 §8.9 체크리스트
 **미룸:** 패스키(P2), EX-6 호가, Store/Community, 앱 내 CHARGE, 고객센터 하단 탭.
 
 ---
@@ -98,6 +99,7 @@
 | MC-P7 | 연결 OTP 페어링(레거시) | `[x]` | — | **superseded by MC-P9** (P9-7 제거) | — |
 | MC-P8 | 연결 보안 완화 | `[ ]` | API/FE | 없음 | 샵 재인증 등(선택). MC-P9/B2와 조율 |
 | MC-P9 | BRIT 클라이언트 승인 | `[x]` | API/FE/Sample | P9-1…7 완료 (claim·Embed·승인 UI·SSE·알림·배너·레거시 제거) | **선택:** P9-8 웹 푸시 |
+| MC-P10 | 업체 도메인·연동 주소 이전 안전장치 | `[x]` | API/Admin/Partner/FE/SDK | 2026-12-10. Client 수정 `changeSummary` · 대기 Webhook 새 주소로 이동·URL 삭제 시 SKIPPED · 재전송은 현재 URL · 서명 키 24h 유예(Previous 헤더) · Webhook 리다이렉트 거부·전송 직전 URL 재검사 · 알림 테스트(관리자·포털) · `webhook_enabled_at` 이후만 백필 · 전환 전 점검 `GET …/in-flight` · 운영 env 부팅 검사 · 3개 FE 15초 타임아웃(`REQUEST_TIMEOUT` → 재조회·「확인 중」) · SDK `intentId` · 포털 도메인 확인. 런북 [`runbook-partner-endpoint-migration.md`](../../../brit-admin/docs/runbook-partner-endpoint-migration.md) | 타임아웃 실브라우저 확인 · in-flight 통합 테스트 |
 
 **완료 기준 (1차 온보딩):** 관리자가 업체 등록·담당자 연결까지 한다.  
 **완료 기준 (1차 문서·제품 CHARGE):** 업체가 Brit에 붙는 순서와 CHARGE/REDEEM 원장 1건.  
@@ -235,7 +237,7 @@ SoT: [`brit-api/docs/p0/security-money-flow-hardening.md`](../../../brit-api/doc
 | QA-2 | FE prettier 설정 없음 | `[ ]` | FE | `.prettierrc` 없음 → 기본값(큰따옴표·세미콜론)과 실제 스타일이 달라 `prettier --check`가 무의미 | 현재 스타일(작은따옴표·세미콜론 없음)로 설정 추가 후 포맷 기준 확정 |
 | QA-3 | API prettier 불일치 | `[ ]` | API | 113개 파일 `prettier/prettier` 316건 (`trade.service`·`matching.service`·`notification.service` 등 큰 파일) | 기능 변경과 섞지 않고 포맷 전용 커밋으로 일괄 정리 |
 | QA-4 | API eslint 타입 규칙 | `[ ]` | API | `require-await` 132, `no-unsafe-*` 60, `no-unsafe-enum-comparison` 12, `no-unused-vars` 11, `no-unnecessary-type-assertion` 10, `no-base-to-string` 8 | 규칙별로 나눠 정리. `require-await`는 규칙 완화 여부부터 결정 |
-| QA-5 | API spec 타입 오류 | `[ ]` | API | jest는 184건 통과하지만 `tsc --noEmit`에서 spec 5개 파일 19건 실패 (2026-12-03 재확인): `coin.service.spec` 9, `partner-exchange.service.spec` 5, `notification-outbox.worker.spec` 3, `orders.service.spec` 1, `trade.service.spec` 1 | 저장소 mock 타입 정리, `MatchingPolicyEntity.tradeRequestTimeoutSeconds` 등 누락 필드 보강 |
+| QA-5 | API spec 타입 오류 | `[x]` | API | brit-api `8d7e6f2`에서 spec mock 타입 오류 19건 수정. 2026-12-10 `tsc --noEmit -p tsconfig.json` 통과 확인 | — |
 | QA-6 | history-sync 내부 형식 의존 | `[~]` | FE | `backGuard`가 `@stackflow/plugin-history-sync` 1.11.x의 history state 형식을 직접 읽음 (코드·`docs/stackflow/README.md`에 메모) | 업그레이드 시 형식 재확인 또는 버전 고정 |
 | QA-7 | Stackflow 플러그인 정리 | `[ ]` | FE | `navigationSchedulerPlugin`과 `stackSnapshotPlugin`이 비슷한 전환 상태를 각각 추적 | 동작 검증 후 합칠지 결정 (선택) |
 | QA-8 | SEED 메이저 업그레이드 | `[ ]` | FE | 설치 `react` 1.2.12 · `css` 1.2.14 · `stackflow` 1.1.25 / 최신(2026-11-05) `react`·`css` 3.2.0 · `stackflow` 2.1.0. 사용 범위: `@seed-design/react` 152파일, snippet(`seed-design/ui` 30개) 128파일, `.seed-*` 클래스 덮어쓰기 CSS 6파일, `toss-theme.css` 토큰 21개 | 기능 작업과 분리한 브랜치에서: 패키지 → snippet 재설치(직접 고친 부분 병합) → `Badge` snippet 전환(13파일)·`Chip.Root`→`Chip.Button` → `bg.layer-fill` 등 제거 토큰 교체 → BottomSheet 자동 포커스·AppScreen 포커스 변경 실검증. 이후 직접 만든 `shared/ui/WheelPicker`(거래내역 월 선택)를 SEED `WheelPicker`(2.2+)로 바꿀지 검토 |
@@ -250,28 +252,29 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | ID | 항목 | 상태 | 우선 | 범위 | 한 줄 |
 |----|------|------|------|------|--------|
 | AD-1 | 계좌 변경 Admin 완결 | `[x]` | P0 | API/Admin | 큐·상세·KPI·snapshot 분리 완료 · 알림은 AD-8 |
-| AD-2 | ops-summary · HeaderMetrics 확장 | `[ ]` | P0 | API/Admin | 계좌대기·대사대기 등 큐 KPI |
-| AD-3 | 업체 Exchange 목록 탭 | `[ ]` | P0 | API/Admin | `listExchanges` Admin 노출 |
+| AD-2 | ops-summary · HeaderMetrics 확장 | `[x]` | P0 | API/Admin | 계좌대기·대사대기 등 큐 KPI |
+| AD-3 | 업체 Exchange 목록 탭 | `[x]` | P0 | API/Admin | `listExchanges` Admin 노출 |
 | AD-4 | 사용자–업체 연결 실연동 | `[x]` | P0 | API/Admin | 양측 GET·탭/위젯 완료 · 생성/해제 UI 후속 |
-| AD-5 | 운영 홈 대시보드 | `[ ]` | P1 | API/Admin | `/` KPI+큐 · 오늘 매칭/금액 |
-| AD-6 | 전역 업체 현황 | `[ ]` | P1 | API/Admin | 미정산·오늘 전환 TOP |
+| AD-5 | 운영 홈 대시보드 | `[ ]` | P1 | API/Admin | `/` KPI+큐 · 오늘 매칭/금액. 회원 대시보드(2026-12)가 이 범위를 채우는지 확인 필요 |
+| AD-6 | 전역 업체 현황 | `[ ]` | P1 | API/Admin | 미정산·오늘 전환 TOP. 업체 대시보드(2026-12)가 이 범위를 채우는지 확인 필요 |
 | AD-7 | Fee Accrual 목록·정산 | `[ ]` | P1 | API/Admin | accrued KPI → 원장 UI |
-| AD-8 | 알림 이벤트·deep-link | `[ ]` | P1 | API/Admin | 계좌·대사·Job → 벨 라우팅 |
+| AD-8 | 알림 이벤트·deep-link | `[~]` | P1 | API/Admin | 계좌·대사 deep-link·이벤트 완료 · Job 이상 이벤트 잔여 |
 | AD-9 | 라이브 매칭·거래 보드 | `[ ]` | P2 | API/Admin | 폴링→WS |
 | AD-10 | 업체 자산·게이트 UI | `[ ]` | P2 | Admin | assets·환경·플래그 표시 |
 | AD-11 | Admin 공통 realtime | `[ ]` | P2 | API/Admin | 분쟁 외 채널 |
 | AD-12 | Macros/Tags/Roles | `[~]` | P2 | Admin | 샘플 명시 완료(네비·DataNotice) · 실연동 후순위 |
 | **AD-CS** | 일반 CS Inquiry Conversation | `[x]` | Phase4 | API/Admin | Workbench `type=inquiry` 완료(2026-12) · ops-summary·소켓 후속 |
 
+상태는 Admin 백로그 원본 기준으로 맞춤 (2026-12-10).  
 **권장 순서:** AD-1 → AD-2 → AD-3 → AD-4 → AD-5… (상세 의존은 SoT §7). TQ-2/3과 병행 가능. 고객센터 ~~API-CS → AD-CS → FE-CS-3~~ 완료 · 후속 §14.4.
 
 ---
 
 ## 10. 추천 진행 순서 · 다음 큐
 
-갱신: 2026-12-06. 새 세션은 **트랙을 고른 뒤** 해당 큐의 맨 위부터 잡는다.
+갱신: 2026-12-10. 새 세션은 **트랙을 고른 뒤** 해당 큐의 맨 위부터 잡는다.
 
-### 지금 상태 (2026-12-06)
+### 지금 상태 (2026-12-10)
 
 | 영역 | 상태 | SoT |
 |------|------|-----|
@@ -281,6 +284,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | **FE-CS-3** 소비자 실채팅 | ✅ | [`support.md`](../domains/support.md) §14.3 |
 | ~~TQ-2~~ settle 복구 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.7 |
 | ~~TQ-3~~ Ops/게이트 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.8 |
+| MC-P10 업체 연동 주소 이전 안전장치 | ✅ | [`p0-partner-admin-onboarding.md`](../../../brit-api/docs/p0/p0-partner-admin-onboarding.md) §3 · 런북 [`runbook-partner-endpoint-migration.md`](../../../brit-admin/docs/runbook-partner-endpoint-migration.md) |
 | TQ-4 · AD-* 잔여 · QA | **다음** / 병행 | 이 파일 §10 · Admin 백로그 |
 
 ### 통합 진행 순서
@@ -288,10 +292,10 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 한 번에 하나씩 닫는다. 완료하면 줄에 취소선을 긋는다.
 
 ```text
-~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~
-다음 (트랙 A)     AD-* 잔여 · TQ-4 Lease
+~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~
+다음 (트랙 A)     TQ-4 Lease · AD-* 잔여 (AD-7 · AD-8 Job · AD-5·6 확인)
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
-틈틈이 (QA)       QA-5 → QA-2·3 → QA-1·4 · NT-9
+틈틈이 (QA)       QA-2·3 → QA-1·4 · NT-9
 ```
 
 - **FE-CS-3 Done 요약:** 가이드/`chat`·허브 CTA → `SupportChat` (5초 폴링). Admin Inquiry에 `topic`/`leafId`/`tradeId`/`source`. 시트/URL은 API 실패·미로그인 폴백.
@@ -305,6 +309,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 거래소 1차 EX-1~5 · 머니 SEC-B1~B14 · 거래내역 TX-1~5
 알림 Inbox NT-1~3·5~8·10 · NT-11 preference · 딥링크 UX-N1~N8·N4b
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
+업체 연동 주소 이전 안전장치 MC-P10 · Admin AD-1~4 · QA-5
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
 소비자 FE-B1~B13 · 고객센터 MVP+CS-2 · API-CS · AD-CS · FE-CS-3
 ```
@@ -314,7 +319,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
 | 1 | **TQ-4** | Worker Lease·멱등 | MC-2 · ~~TQ-3~~ |
-| 2 | **AD-*** | Admin 워크벤치 잔여 | SoT `ops-workbench-backlog.md` (AD-CS는 완료) |
+| 2 | **AD-*** | Admin 워크벤치 잔여 | AD-7 수수료 적립·정산 · AD-8 Job 이상 이벤트 · AD-5·6은 대시보드로 채워졌는지 확인. SoT `ops-workbench-backlog.md` |
 | 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
 
 ### 트랙 B / 고객센터
@@ -327,7 +332,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 
 ```text
-QA-5 API spec 타입 → QA-2·3 prettier → QA-1·4 eslint
+~~QA-5 API spec 타입~~ → QA-2·3 prettier → QA-1·4 eslint
 QA-8 SEED 메이저 업그레이드
 IN-4 설치 가이드 시각 자료
 ```
@@ -349,7 +354,7 @@ AC-3 reset rate limit · SENSITIVE_LOCKED (FE-B5b 후속)
 2. 알림 이동: `useFlow().pop` 금지 → `goBack` / `resolveNotificationDestination`.  
 3. SellOrderDetail 구매신청 시트 자동 open 금지 (`sheetExplicitOpen`만).  
 4. DONE ≠ 완료: `TRADE_REQUEST_ACCEPTED` / `PAYMENT_REPORTED` DONE은 계속 `Trade`.  
-5. **다음 착수 기본값: AD-*** 잔여 또는 **TQ-4**. CS 후속은 migration/ops-summary/소켓. Production ON은 §8.9.
+5. **다음 착수 기본값: TQ-4** (Production ON 전 마지막 핵심 조건) 또는 **AD-*** 잔여. CS 후속은 migration/ops-summary/소켓. Production ON은 §8.9.
 
 ---
 
