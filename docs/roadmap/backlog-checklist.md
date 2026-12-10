@@ -255,10 +255,10 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | AD-2 | ops-summary · HeaderMetrics 확장 | `[x]` | P0 | API/Admin | 계좌대기·대사대기 등 큐 KPI |
 | AD-3 | 업체 Exchange 목록 탭 | `[x]` | P0 | API/Admin | `listExchanges` Admin 노출 |
 | AD-4 | 사용자–업체 연결 실연동 | `[x]` | P0 | API/Admin | 양측 GET·탭/위젯 완료 · 생성/해제 UI 후속 |
-| AD-5 | 운영 홈 대시보드 | `[x]` | P1 | API/Admin | **대체 완료(2026-12-10 확인):** 역할별 홈(`/dashboard/partners` · `/workbench`) + 회원 대시보드 KPI·실시간 + Workbench 큐. `ops-dashboard` API는 만들지 않음 · **후속:** 업체 대시보드 API가 일반 ADMIN에게도 열려 있음(화면은 리더·SYS_ADMIN만, 의도 아님) → API 권한 정렬 |
+| AD-5 | 운영 홈 대시보드 | `[x]` | P1 | API/Admin | **대체 완료(2026-12-10 확인):** 역할별 홈(`/dashboard/partners` · `/workbench`) + 회원 대시보드 KPI·실시간 + Workbench 큐. `ops-dashboard` API는 만들지 않음 · 권한: 화면·API 모두 리더·SYS_ADMIN(2026-12-10 재확인, 불일치 없음) |
 | AD-6 | 전역 업체 현황 | `[x]` | P1 | API/Admin | **대체 완료(2026-12-10 확인):** 업체 대시보드(오늘 전환·미정산·대사 대기 순위). **Job 이상은 AD-8로 이관** · `ops-metrics` API는 만들지 않음 |
 | AD-7 | Fee Accrual 목록·정산 | `[ ]` | P1 | API/Admin | accrued KPI → 원장 UI |
-| AD-8 | 알림 이벤트·deep-link | `[~]` | P1 | API/Admin | 계좌·대사 deep-link·이벤트 완료 · Job 이상 이벤트 잔여 |
+| AD-8 | 알림 이벤트·deep-link | `[x]` | P1 | API/Admin | 계좌·대사 deep-link·이벤트 · **지급 작업 이상**(2026-12-10): 알림 `PARTNER_EXCHANGE_JOB_ABNORMAL`(종류 불일치 · 예외 반복, 거래당 1건) + 업체 대시보드 ⑨ `GET …/partners/jobs` |
 | AD-9 | 라이브 매칭·거래 보드 | `[ ]` | P2 | API/Admin | 폴링→WS |
 | AD-10 | 업체 자산·게이트 UI | `[ ]` | P2 | Admin | assets·환경·플래그 표시 |
 | AD-11 | Admin 공통 realtime | `[ ]` | P2 | API/Admin | 분쟁 외 채널 |
@@ -295,7 +295,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ```text
 ~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~ · ~~TQ-4~~ · ~~TQ-5~~
-다음 (트랙 A)     AD-* 잔여 (AD-8 Job 이상 · AD-7) · ~~AD-5·6 확인~~
+다음 (트랙 A)     AD-7 수수료 적립·정산 · ~~AD-5·6 확인~~ · ~~AD-8~~
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
 틈틈이 (QA)       QA-2·3 → QA-1·4 · NT-9
 ```
@@ -322,7 +322,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 |------|-----|------|------|
 | ~~1~~ | ~~**TQ-4**~~ | Worker Lease·멱등 ✅ 2026-12-10 | merchant.md §18.2.9 |
 | ~~1~~ | ~~**TQ-5**~~ | Sandbox E2E (CHARGE·REDEEM) ✅ 2026-12-10 | merchant.md §18.2.10 |
-| 2 | **AD-*** | Admin 워크벤치 잔여 | AD-8 Job 이상(업체별 지표 + 알림, AD-6에서 이관) → AD-7 수수료 적립·정산. ~~AD-5·6~~ 대시보드로 대체 완료(2026-12-10). SoT `ops-workbench-backlog.md` |
+| 2 | **AD-*** | Admin 워크벤치 잔여 | **AD-7** 수수료 적립·정산. ~~AD-5·6~~ 대시보드로 대체 · ~~AD-8~~ 지급 작업 이상 알림·지표 완료(2026-12-10). SoT `ops-workbench-backlog.md` |
 | 3 | **NT-9** | MatchingWaiting 이탈 QA | 실기기. 코드 블록 아님 |
 
 ### 트랙 B / 고객센터
