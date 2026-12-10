@@ -1303,7 +1303,7 @@ REDEEM에서 “사전검사만 하고 외부 DEBIT 후 settle에서 한도 재�
 **개방 체크리스트 (운영)**
 
 - [x] **TQ-3 완료** (§18.2) — Ops/게이트 자동 검증 (~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~)
-- [ ] 업체 Operations HTTPS·공인 호스트·HMAC·멱등 검증 완료(Sandbox E2E · TQ-5 권장)
+- [ ] 업체 Operations HTTPS·공인 호스트·HMAC·멱등 검증 완료 — Brit 쪽 HMAC·멱등·결과 모름 복구는 **TQ-5 Sandbox E2E 완료**(§18.2.10). 업체별 운영 HTTPS·공인 호스트 확인은 남음
 - [ ] Webhook Production URL 검증
 - [ ] 해당 타입 출시 플래그만 ON · 긴급중단 OFF 확인
 - [ ] 모니터링: Job `PAUSED` · `RECONCILIATION_REQUIRED` 큐
@@ -1623,7 +1623,7 @@ COMMIT
 
 | # | 시나리오 | Unit | Int | E2E | 비고 |
 |---|---|---|---|---|---|
-| 1 | CHARGE Intent 회귀 (create·lock·authorize) | ✅ 부분 | ❌ | ❌ | `partner-payment-intents.service.spec` |
+| 1 | CHARGE Intent 회귀 (create·lock·authorize) | ✅ 부분 | ✅ | ✅ | `partner-payment-intents.service.spec` · T5-a 실제 HTTP(업체 API·Embed) |
 | 2 | REDEEM amount 누락 · Scope 없음 → 거절 | ✅ 부분 | ❌ | ❌ | amount 필수 Unit 있음 · Scope 단독 케이스 보강 권장 |
 | 3 | 동일 `externalOrderId` 멱등 / 타입 불일치 409 | ✅ | ❌ | ❌ | |
 | 4 | PIN → Exchange+Job · MS 미지급 · DEBIT 미실행 · `locked`↑ | ✅ 부분 | ✅ | ❌ | Int: `test:int` T1-c/f · Unit mock 원장 |
@@ -1637,10 +1637,10 @@ COMMIT
 | 12 | settle FAILED → release만 · MS 미지급 | ✅ | ❌ | ❌ | |
 | 13 | 소유/증거 불일치 → RECON · locked 미가로채기 | ✅ | ❌ | ❌ | |
 | 14 | 외부 SUCCEEDED 직후 settle 내부 실패 → **FAILED 금지·예약 유지** | ✅ | ✅ | ❌ | **TQ-2 Done** · T2-a/b Int · Unit · E2E는 TQ-5 |
-| 15 | UNKNOWN → 예약 유지 · settle no-op | ✅ 부분 | ❌ | ❌ | settleIfTerminal null |
+| 15 | UNKNOWN → 예약 유지 · settle no-op | ✅ 부분 | ✅ | ✅ | settleIfTerminal null · T5-c(업체 500)·T5-d(연결 끊김) → 잠금 유지·Webhook 없음 → STATUS로 확정 · 변경 호출 1회 |
 | 16 | Production 게이트 OFF 거절 / ON 허용 · Ops 방어선 | ✅ | ❌ | ❌ | **TQ-3 Done** · Intent ON · Ops Attempt/skip · HMAC Contract |
 | 17 | Worker DEBIT/STATUS 분기 · CREDIT 혼선 금지 | ✅ | ❌ | ❌ | Ops 본체는 mock |
-| 18 | CHARGE/REDEEM 샘플·Embed 최종 완료 | ❌ | ❌ | ❌ | **TQ-5** · §19 |
+| 18 | CHARGE/REDEEM 샘플·Embed 최종 완료 | — | ✅ | ✅ API | **TQ-5 Done** · T5-a…g (§18.2.10) · 실브라우저 팝업·샘플 샵 화면은 수동 QA(§19) |
 
 #### 12.6.8 예약 생명주기 · 원장 (v1.6 · B4 MS lock과 대칭)
 
@@ -2038,7 +2038,7 @@ GET    /v1/partner/payments
 2. ~~공통 예외·Embed `pendingReview`·연결 해제 가드~~ 완료 (§5.4·§8.4·§8.7)
 3. ~~**B5-0** 정책·문서~~ 완료 (v1.6 · §8.8 · §12.6–12.7 · 지갑 공통 규칙)
 4. ~~**B5-1…5**~~ Embed/비동기 REDEEM + SDK·샘플 완료(코드) (§12.6–12.7 · §8.7 · §6.5)
-5. ~~**TQ-0**~~ · ~~**TQ-1**~~ · ~~**TQ-2**~~ · ~~**TQ-3**~~ · ~~**TQ-4**~~ 완료 · **TQ-5** (§18.2) — Production 플래그 ON은 §8.9 운영 체크리스트 후
+5. ~~**TQ-0**~~ · ~~**TQ-1**~~ · ~~**TQ-2**~~ · ~~**TQ-3**~~ · ~~**TQ-4**~~ · ~~**TQ-5**~~ 완료 (§18.2) — Production 플래그 ON은 §8.9 운영 체크리스트 후
 6. Production 게이트 플래그 개방(§8.9 체크리스트)·MC-P3(D13)·MC-P8·P9-8은 운영 준비 후
 
 연동 검증용 샘플은 `brit-sample-shop/` (§18.1). SDK: `brit-sdk/README.md` · 최종 DX: §6.5. 품질 SoT: §18.2.
@@ -2120,7 +2120,7 @@ brit-sample-shop/
 
 > **점검일:** 2026-11-25 · B4/B5 · §8.9 · **TQ-1 Int 완료**.  
 > **원칙:** 테스트 통과 ≠ 자산 안전. Wallet·Lot·Ledger·Exchange·Settlement·Operations는 Unit mock만으로 정합성을 단정하지 않는다.  
-> **실행:** `brit-api` — `npm test` (Unit) · `npm run test:int` (격리 Postgres · `docker-compose.test.yml`) · `npm run test:e2e` (현재 Auth만).
+> **실행:** `brit-api` — `npm test` (Unit) · `npm run test:int` (격리 Postgres · `docker-compose.test.yml`) · `npm run test:e2e` (현재 Auth만) · Sandbox E2E(CHARGE·REDEEM)는 `test:int`의 T5.
 
 #### 18.2.1 현행 분석
 
@@ -2129,7 +2129,7 @@ brit-sample-shop/
 | **Unit** | partners 모듈 Jest spec 다수 (Intent·Exchange·Coin·Settle·Worker·게이트 util·HMAC) | Coin/MS/Ops를 mock → settle/Ops 실호출은 미증명 |
 | **Integration** | **TQ-1·TQ-2 완료** — T1-a/b/c/d/f/g · T2-a/b settle 복구 | CHARGE hold(T1-e)·합계(T1-h) 미포함 |
 | **Contract** | HMAC/URL util만 | `partner-operations.service` / client **전용 spec 없음** |
-| **E2E** | `test/app.e2e-spec.ts` Auth·가입 리뷰 | CHARGE/REDEEM Intent→Ops→settle **없음** |
+| **E2E** | `test/app.e2e-spec.ts` Auth·가입 리뷰 · **TQ-5** T5 Sandbox E2E(업체 API→Embed→Worker→업체 HTTP·HMAC→settle→Webhook) | 실브라우저 팝업·샘플 샵 UI는 수동 |
 | **문서** | §12.6.7·§8.8.5·§19 · TQ 매핑 | §12.6.7 #4–8 Int 열 갱신(v1.8.1) |
 
 **구현 사실 vs 업무 규칙 (충돌·갭)**
@@ -2162,10 +2162,10 @@ brit-sample-shop/
 | **TQ-2** | P0 | Settle 복구 불변식 | **완료:** T2-a REDEEM · T2-b CHARGE Int · Unit · coin_ledger INSERT Trigger | TQ-1 |
 | **TQ-3** | P1 | Operations + Production 게이트 | **완료:** Intent ON · Ops Attempt/skip/Gate3 · STATUS · HMAC util/client Contract | TQ-0 |
 | **TQ-4** | P1 | Worker·Lease·멱등 | **완료:** T4-a…f Int (다중 워커 SKIP LOCKED · Lease 재획득 후 STATUS만 · stale fence 거부 · 동시 mutation 1회 · STATUS_SYNC 미호출 REDEEM→DEBIT · job/거래 종류 불일치 차단) · Worker가 CREDIT/DEBIT을 거래 종류로 결정 · secret_type 제약 마이그레이션 | TQ-1 |
-| **TQ-5** | P2 | Sandbox E2E (CHARGE·REDEEM) | Intent→PIN hold→Ops(샘플)→settle→Webhook · §19 핵심 시나리오 자동화 · `test:e2e` 확장 또는 샘플 스크립트 | TQ-1…3 |
+| **TQ-5** | P2 | Sandbox E2E (CHARGE·REDEEM) | **완료:** T5-a…g Int (업체 API·Embed 실제 HTTP · 실 Worker·Operations client·Webhook worker · 계약대로 서명을 직접 검증하는 업체 서버 대역 · CHARGE/REDEEM 정상 · 업체 500/연결 끊김 → STATUS 복구 · FAILED 해제 · Webhook 재시도 · 업체/사용자 격리) | TQ-1…3 |
 | **TQ-6** | P2 | 문서·네이밍 정리 | §12.6.7 체크 갱신 · “동시” Unit 테스트명 정정 · §8.8.5/§19와 TQ 매핑 | TQ-1…5 진행에 맞춰 |
 
-**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → ~~`TQ-2`~~ → ~~`TQ-3`~~ → ~~`TQ-4`~~ → `TQ-5` (TQ-6은 병행).
+**권장 실행 순서:** ~~`TQ-0`~~ → ~~`TQ-1`~~ → ~~`TQ-2`~~ → ~~`TQ-3`~~ → ~~`TQ-4`~~ → ~~`TQ-5`~~ (TQ-6은 병행).
 
 **Production 플래그 ON 전 최소 조건:** ~~TQ-0~~ · ~~TQ-1~~ · ~~TQ-2~~ · ~~TQ-3~~ + §8.9 운영 체크리스트.
 
@@ -2210,8 +2210,29 @@ brit-sample-shop/
 | **B 문제** | ① 첫 실행이 예외 등으로 `STATUS_SYNC`가 되면, 한 번도 보내지 않은 거래도 STATUS부터 불러 Exchange가 `PARTNER_PROCESSING`·`UNKNOWN`으로 넘어가고 CREDIT/DEBIT을 영영 보내지 못함 → 20회 뒤 가짜 대사 대기 ② CREDIT/DEBIT을 job 라벨로 골라 긴급중단 PAUSED 라벨이 거래 종류와 어긋날 수 있음 ③ **마이그레이션 DB의 `ck_partner_client_secrets_type`에 `OPERATIONS_SIGNING_SECRET`이 없어 Operations 서명 키 저장 불가**(로컬은 synchronize라 미발견) |
 | **C 변경** | Worker: 변경 호출을 거래 종류로 결정(`mutationJobTypeFor`: CHARGE=CREDIT, REDEEM=DEBIT) · CREDIT/DEBIT Attempt가 0건이고 `ASSET_LOCKED`+`NOT_REQUESTED`면 job 종류와 무관하게 변경 호출 먼저 · job 라벨과 거래 종류가 어긋나면 호출 없이 job `FAILED`(`JOB_TYPE_MISMATCH`)+Exchange `RECONCILIATION_REQUIRED`+관리자 알림 · 마이그레이션 `1753690000000-AllowOperationsSigningSecretType` · Int 하네스 `setup/worker-int.ts`(실 Worker·Jobs·Operations + 업체 HTTP 대역) · T4-a…f |
 | **D 결과** | `npm run test:int` → **29 passed** (T4 6건 포함) · Worker Unit 12 · 전체 Unit 495. 수정 전 Worker로 T4를 돌리면 T4-e·T4-f 실패 확인 |
-| **E 잔여** | TQ-5 E2E · 이미 STATUS가 먼저 나가 `PARTNER_PROCESSING`·`UNKNOWN`이 된 기존 건은 자동 복구하지 않음(대사 화면에서 처리) · 장시간 처리 중 Lease 연장(heartbeat)은 없음 — Lease 30s > Operations 타임아웃 8s 전제 |
+| **E 잔여** | ~~TQ-5 E2E~~ · 이미 STATUS가 먼저 나가 `PARTNER_PROCESSING`·`UNKNOWN`이 된 기존 건은 자동 복구하지 않음(대사 화면에서 처리) · 장시간 처리 중 Lease 연장(heartbeat)은 없음 — Lease 30s > Operations 타임아웃 8s 전제 |
 | **F 배포** | TQ-4 Done · 마이그레이션 실행 필요(`migration:run`) · Production ON은 §8.9 체크리스트 후 |
+
+#### 18.2.10 TQ-5 실행 보고 (2026-12-10)
+
+| | |
+|---|---|
+| **A 현행** | 단계별 Int(T1 hold · T2 settle · T3 Webhook 이관 · T4 Worker)는 있으나, 업체 API→Embed→Worker→업체 HTTP→settle→Webhook을 한 번에 잇는 검증 없음. T4까지 업체 HTTP는 `FakeOperationsClient`(호출 대역)라 실제 HMAC 왕복은 미증명 |
+| **B 문제** | Brit 서명(Operations canonical · Webhook `${ts}.${body}`)이 업체 계약과 어긋나도, 결과 모름(UNKNOWN) 뒤 STATUS 복구가 중복 지급을 내도 자동으로 못 잡음 |
+| **C 변경** | 테스트 전용(제품 코드 변경 없음). `test/integration/setup/fake-partner-server.ts` — 127.0.0.1 임의 포트 실제 HTTP 업체 서버. Brit 코드를 import하지 않고 계약대로 서명을 직접 검증(틀리면 401) · exchangeId 멱등 원장 · 응답 모드(SUCCEEDED · FAILED · 반영 후 500 · 반영 후 연결 끊김) · Webhook 실패 N회. `setup/sandbox-e2e.ts` — 업체 API·Embed 컨트롤러를 실제 HTTP로 띄움(실 `PartnerClientAuthGuard`·ValidationPipe·예외 필터 · 실 Worker 2종 · 실 `PartnerOperationsClient`). 바꾼 것은 로그인(JWT→헤더)·PIN 저장소·알림뿐. `specs/t5-sandbox-e2e.int-spec.ts` T5-a…g |
+| **D 결과** | `npm run test:int` → **36 passed** (T5 7건 포함) · Unit 495. Brit의 Operations·Webhook 서명 계산을 일부러 어긋나게 바꾸면 T5 6건 실패 확인(원복) |
+| **E 잔여** | 실브라우저 Embed 팝업·`brit-sample-shop` 화면은 수동 QA(§19) · Operations 8초 타임아웃 자체는 시간이 길어 연결 끊김으로 대체 · 업체 API 인증 실패는 현재 **403** `PARTNER_CLIENT_AUTH_INVALID`(401 아님 — 계약 유지) · Production HTTPS·공인 호스트는 업체별 운영 확인 |
+| **F 배포** | TQ-5 Done · 배포 영향 없음(테스트만) · Production ON은 §8.9 체크리스트 후 |
+
+| ID | 시나리오 |
+|---|---|
+| T5-a | CHARGE 정상: Intent → 금액 확정 → PIN → CREDIT(서명 검증) → MS 차감 → 업체 충전 원장 → 완료 Webhook(서명 검증) → 업체 조회 COMPLETED · 워커 재실행해도 호출·Webhook 증가 없음 |
+| T5-b | REDEEM 정상: Intent(금액) → PIN → 업체 여력 예약 → DEBIT → 사용자 MS 지급 · 예약 소진 → Webhook |
+| T5-c | 업체가 반영 후 500 → Intent 처리 중·MS 잠금 유지·Webhook 없음 → STATUS로 확정 · CREDIT 1회 · 차감 1회 |
+| T5-d | REDEEM 반영 후 연결 끊김 → STATUS로 확정 · 워커 반복 실행에도 지급 1회 |
+| T5-e | 업체 FAILED → MS 잠금 해제 · Intent FAILED · 실패 Webhook(failureCode) |
+| T5-f | Webhook 503 2회 → 재시도 · 같은 eventId · 수락 1회 · Delivery DELIVERED |
+| T5-g | 잘못된 Secret 403 · 다른 업체 Intent 404 · 연결 안 된 사용자/틀린 PIN은 hold 불가·업체 호출 없음 |
 
 #### 18.2.4 Mock 사용 경계 (이 도메인)
 
