@@ -74,6 +74,20 @@ export function markInboxItemRead(recipientNotificationId: string) {
   notify()
 }
 
+/** 같은 대상을 가리키는 Inbox 항목을 읽음으로 표시한다(서버 read-by-reference와 맞춘다). */
+export function markInboxItemsReadByReference(referenceType: string, referenceId: string) {
+  let changed = false
+  const readAt = new Date().toISOString()
+  inboxItems = inboxItems.map((row) => {
+    if (row.isRead || row.referenceType !== referenceType || row.referenceId !== referenceId) {
+      return row
+    }
+    changed = true
+    return { ...row, isRead: true, readAt }
+  })
+  if (changed) notify()
+}
+
 export function enqueuePending(notification: NotificationPayload) {
   const exists = pendingQueue.some((item) => item.id === notification.id)
   if (exists) return

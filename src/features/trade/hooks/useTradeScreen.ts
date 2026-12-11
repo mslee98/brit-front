@@ -1,5 +1,6 @@
 import { useActivity, useActivityParams, useFlow, useStack } from '@stackflow/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMarkNotificationsReadOnView } from '../../notifications/hooks/useMarkNotificationsReadOnView'
 import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 
 import { showSnackbar } from '../../../shared/utils/showSnackbar'
@@ -36,6 +37,7 @@ import { useTradeSession } from './useTradeSession'
 export function useTradeScreen() {
   const { isActive } = useActivity()
   const { tradeId, splitGroupId, focusLeg } = useActivityParams<'Trade'>()
+  useMarkNotificationsReadOnView('TRADE', tradeId, isActive)
   const { push, replace } = useFlow()
   const { activities } = useStack()
   const snackbar = useSnackbarAdapter()

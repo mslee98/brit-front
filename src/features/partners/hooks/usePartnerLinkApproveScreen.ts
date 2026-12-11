@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActivityParams } from '@stackflow/react'
 
 import { ApiError } from '../../../shared/api/errors'
+import { refreshUnreadNotificationCount } from '../../notifications/hooks/useMarkNotificationsReadOnView'
 import { goBack } from '../../../stackflow/navigation'
 import { getMe } from '../../auth/api/auth.api'
 import { useMePermissions } from '../../auth/stores/mePermissions.store'
@@ -153,6 +154,8 @@ export function usePartnerLinkApproveScreen() {
     setError(null)
     try {
       await approvePartnerLink(input)
+      // 서버가 처리한 요청 알림을 읽음으로 바꿨으니 배지 숫자를 맞춘다
+      void refreshUnreadNotificationCount()
       setDoneTitle('연결했어요')
       setDoneMessage(`${preview.partnerName}와 BRIT 계정을 연결했어요. 업체 팝업이 곧 닫혀요.`)
       setStep('done')
@@ -170,6 +173,8 @@ export function usePartnerLinkApproveScreen() {
     setError(null)
     try {
       await rejectPartnerLink(input)
+      // 서버가 처리한 요청 알림을 읽음으로 바꿨으니 배지 숫자를 맞춘다
+      void refreshUnreadNotificationCount()
       setDoneTitle('연결하지 않았어요')
       setDoneMessage('업체 화면으로 돌아가 주세요.')
       setStep('done')

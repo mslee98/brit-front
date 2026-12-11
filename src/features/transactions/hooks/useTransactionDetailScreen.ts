@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useActivityParams, useFlow } from '@stackflow/react'
+import { useActivity, useActivityParams, useFlow } from '@stackflow/react'
 
+import { useMarkNotificationsReadOnView } from '../../notifications/hooks/useMarkNotificationsReadOnView'
 import { fetchTransactionDetail } from '../api/transactions.api'
 import type { TransactionDetail } from '../types'
 import { isOpenStatus } from '../utils/coinFlow'
@@ -33,6 +34,8 @@ export function useTransactionDetailScreen() {
   const state: DetailState = loaded?.id === transactionId ? loaded.state : { status: 'loading' }
   const item = state.status === 'ready' ? state.item : null
   const canOpenTrade = item != null && item.tradeId != null && isOpenStatus(item.status)
+  const { isActive } = useActivity()
+  useMarkNotificationsReadOnView('TRADE', item?.tradeId, isActive)
 
   const handleInquiry = useCallback(() => {
     push(

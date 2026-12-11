@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { useSnackbarAdapter } from 'seed-design/ui/snackbar'
 
 import { ApiError } from '../../../shared/api/errors'
+import { refreshUnreadNotificationCount } from '../../notifications/hooks/useMarkNotificationsReadOnView'
 import { showSnackbar } from '../../../shared/utils/showSnackbar'
 import { actions } from '../../../stackflow/stackflow'
 import {
@@ -29,6 +30,8 @@ export function usePurchaseRequestActions() {
     setSellFlowActing(true)
     try {
       const result = await acceptTradeRequest(current.id)
+      // 서버가 처리한 요청 알림을 읽음으로 바꿨으니 배지 숫자를 맞춘다
+      void refreshUnreadNotificationCount()
       clearSellFlowPending()
       showSnackbar(snackbar, '거래를 수락했어요.')
       actions.replace('Trade', { tradeId: result.tradeId }, { animate: true })
@@ -62,6 +65,8 @@ export function usePurchaseRequestActions() {
       setSellFlowActing(true)
       try {
         await rejectTradeRequest(current.id, { reasonCode })
+        // 서버가 처리한 요청 알림을 읽음으로 바꿨으니 배지 숫자를 맞춘다
+        void refreshUnreadNotificationCount()
         clearSellFlowPending()
         showSnackbar(snackbar, '신청을 거절했어요.')
         void refreshCurrentSellFlow()

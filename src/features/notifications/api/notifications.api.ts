@@ -7,6 +7,9 @@ export type NotificationActionState = 'REQUIRED' | 'DONE' | 'NONE'
 
 export type NotificationListFilter = 'all' | 'unread' | 'action'
 
+/** 화면에서 읽음 처리에 쓰는 대상 종류 (서버 NotificationReferenceType 중 일부) */
+export type NotificationReferenceType = 'TRADE' | 'TRADE_REQUEST' | 'PARTNER_LINK_SESSION'
+
 export interface NotificationInboxItem {
   recipientNotificationId: string
   notificationId: string
@@ -71,6 +74,14 @@ export async function fetchNotificationCounts(signal?: AbortSignal): Promise<Not
 
 export async function markNotificationRead(recipientNotificationId: string): Promise<void> {
   await httpPatch<void>(`/v1/me/notifications/${recipientNotificationId}/read`)
+}
+
+/** 알림이 가리키는 대상(예: 거래)을 직접 봤을 때, 그 대상을 가리키는 내 알림을 모두 읽음으로 바꾼다. */
+export async function markNotificationsReadByReference(input: {
+  referenceType: NotificationReferenceType
+  referenceId: string
+}): Promise<void> {
+  await httpPatch<void>('/v1/me/notifications/read-by-reference', input)
 }
 
 export async function markAllNotificationsRead(): Promise<void> {

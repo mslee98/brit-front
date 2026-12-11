@@ -22,6 +22,7 @@ import { serverResponseToTradeRecord, type TradeRecord } from '../types'
 import { toChatMessage } from '../utils/toChatMessage'
 import { goBack } from '../../../stackflow/navigation'
 import { useDisputeRoomSocket } from './useDisputeRoomSocket'
+import { useMarkNotificationsReadOnView } from '../../notifications/hooks/useMarkNotificationsReadOnView'
 
 /**
  * DisputeChat Activity orchestration — 방 요약 + REST 초기 로드 + 소켓 수신.
@@ -34,6 +35,8 @@ export function useDisputeChatScreen() {
   const snackbar = useSnackbarAdapter()
 
   const [room, setRoom] = useState<PartyDisputeDetail | null>(null)
+  // 분쟁 알림(접수·결과)은 거래를 가리킨다
+  useMarkNotificationsReadOnView('TRADE', room?.tradeId, isActive)
   const [messages, setMessages] = useState<PartyDisputeMessage[]>([])
   const [trade, setTrade] = useState<TradeRecord | null>(null)
   const [draft, setDraft] = useState('')
