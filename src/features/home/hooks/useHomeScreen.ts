@@ -25,6 +25,7 @@ import {
 } from '../../trade/stores/tradeSession.store'
 import type { TradeSide } from '../../trade/types'
 import { openDisputeChatById } from '../../trade/utils/openDisputeChat'
+import { openSupportChatById } from '../../support/utils/openSupportChat'
 import { consumePendingBalanceReplay } from '../stores/homeWallet.store'
 import type { HomeQuickActionId } from '../components/HomeQuickActions'
 import { MOCK_HOME_TRADE_LISTS } from '../mocks/homeTradeLists.mock'
@@ -32,6 +33,7 @@ import {
   buildHomeTradeLists,
   type HomeTradeListItem,
 } from '../utils/buildHomeTradeLists'
+import { useHomeSupportItems } from './useHomeSupportItems'
 import { useHomeViewModel } from './useHomeViewModel'
 
 /**
@@ -56,6 +58,7 @@ export function useHomeScreen() {
     localActiveTrade,
   } = useNewTradeBlocked(isActive)
   const matchingSession = useMatchingSession()
+  const { supportItems, refreshSupportItems } = useHomeSupportItems(isActive)
   const splitGroup = useActiveSplitGroup()
   const { replayKey: balanceReplayKey, triggerReplay: triggerBalanceReplay } = useAmountReplay()
   const [balanceStartCoin, setBalanceStartCoin] = useState(0)
@@ -142,9 +145,10 @@ export function useHomeScreen() {
       viewModel.refresh(),
       progressOrders.refreshProgressOrders(),
       activeTradesQuery.refreshActiveTrades(),
+      refreshSupportItems(),
     ])
     scheduleBalanceReplay(startCoin)
-  }, [activeTradesQuery, progressOrders, scheduleBalanceReplay, viewModel])
+  }, [activeTradesQuery, progressOrders, refreshSupportItems, scheduleBalanceReplay, viewModel])
 
   /** 거래 완료 후 Home 복귀 시 pending replay */
   useEffect(() => {
@@ -207,6 +211,11 @@ export function useHomeScreen() {
     (item: HomeTradeListItem) => {
       if (item.id.startsWith('mock-')) return
 
+      if (item.supportConversationId) {
+        openSupportChatById(item.supportConversationId)
+        return
+      }
+
       if (item.tradeId) {
         clearAttention(item.tradeId)
       }
@@ -264,6 +273,7 @@ export function useHomeScreen() {
     openSupport,
     attentionItems,
     inProgressItems,
+    supportItems,
     isTradeListsLoading: progressOrders.isLoading || activeTradesQuery.isLoading,
     handleQuickAction,
     handleTradeListItemClick,

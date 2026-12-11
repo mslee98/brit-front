@@ -76,6 +76,14 @@ export function openOrResumeSupportConversation(
   return httpPost<SupportConversationDetail>('/v1/support/conversations', input)
 }
 
+/** 내 상담 목록 (최근 메시지 순) */
+export function listMySupportConversations(size = 20): Promise<SupportConversationDetail[]> {
+  if (!shouldUseHttpApi()) return Promise.resolve([...mockRooms.values()])
+  return httpGet<{ items: SupportConversationDetail[] }>(
+    `/v1/support/conversations?page=1&size=${size}`,
+  ).then((result) => result.items)
+}
+
 export function getSupportConversation(
   conversationId: string,
   signal?: AbortSignal,

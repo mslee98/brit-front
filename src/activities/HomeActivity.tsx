@@ -65,6 +65,7 @@ const HomeActivity: ActivityComponentType<'Home'> = () => {
                     <HomeTradeLists
                       attentionItems={screen.attentionItems}
                       inProgressItems={screen.inProgressItems}
+                      supportItems={screen.supportItems}
                       onItemClick={screen.handleTradeListItemClick}
                     />
                   </VStack>

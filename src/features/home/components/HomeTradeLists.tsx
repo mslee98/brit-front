@@ -3,6 +3,7 @@ import {
   IconArrowUpLine,
   IconChevronRightLine,
   IconClockLine,
+  IconHeadsetLine,
   IconWonCircleArrowRightLine,
 } from '@karrotmarket/react-monochrome-icon'
 import { Box, Divider, HStack, Icon, Text, VStack } from '@seed-design/react'
@@ -20,6 +21,8 @@ import type {
 interface HomeTradeListsProps {
   attentionItems: HomeTradeListItem[]
   inProgressItems: HomeTradeListItem[]
+  /** 확인할 소식 — 상담(답장 필요 → 진행 중). 분쟁은 거래 카드로 보여 여기 넣지 않는다 */
+  supportItems: HomeTradeListItem[]
   onItemClick: (item: HomeTradeListItem) => void
 }
 
@@ -213,7 +216,7 @@ function TradeListSection({
   title: string
   items: HomeTradeListItem[]
   onItemClick: (item: HomeTradeListItem) => void
-  variant: 'attention' | 'inProgress'
+  variant: 'attention' | 'inProgress' | 'support'
 }) {
   if (items.length === 0) return null
 
@@ -234,6 +237,14 @@ function TradeListSection({
                 <LeadingSlot>
                   <AttentionPrefix action={item.attentionAction} />
                 </LeadingSlot>
+              ) : variant === 'support' ? (
+                <LeadingSlot>
+                  <Icon
+                    svg={<IconHeadsetLine />}
+                    size="x6"
+                    color={item.metaSecondaryTone === 'warning' ? 'fg.warning' : 'fg.neutralMuted'}
+                  />
+                </LeadingSlot>
               ) : (
                 <ProgressPrefix side={item.progressSide} />
               )
@@ -245,13 +256,14 @@ function TradeListSection({
   )
 }
 
-/** 홈 — 지금 필요한 활동 / 진행 중인 거래 (섹션당 단일 리스트 카드) */
+/** 홈 — 지금 필요한 활동 / 진행 중인 거래 / 확인할 소식 (섹션당 단일 리스트 카드, 빈 섹션은 숨김) */
 export function HomeTradeLists({
   attentionItems,
   inProgressItems,
+  supportItems,
   onItemClick,
 }: HomeTradeListsProps) {
-  if (attentionItems.length === 0 && inProgressItems.length === 0) {
+  if (attentionItems.length === 0 && inProgressItems.length === 0 && supportItems.length === 0) {
     return null
   }
 
@@ -270,6 +282,12 @@ export function HomeTradeLists({
         items={inProgressItems}
         onItemClick={onItemClick}
         variant="inProgress"
+      />
+      <TradeListSection
+        title="확인할 소식"
+        items={supportItems}
+        onItemClick={onItemClick}
+        variant="support"
       />
     </VStack>
   )

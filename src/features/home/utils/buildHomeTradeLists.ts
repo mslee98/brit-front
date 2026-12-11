@@ -48,6 +48,8 @@ export interface HomeTradeListItem {
   sellOrderId?: string
   buyOrderId?: string
   disputeId?: string
+  /** 홈 「확인할 소식」 상담 카드 */
+  supportConversationId?: string
   requestedAmountKrw?: number
 }
 
