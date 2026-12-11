@@ -169,6 +169,25 @@ export function updateTokens(tokens: AuthTokens) {
   accessTokenRefreshListeners.forEach((listener) => listener())
 }
 
+/**
+ * 서버(`GET /auth/me`)가 알려 준 계정 상태를 세션에 반영한다.
+ * 승인·반려는 로그인 뒤에 바뀌므로, 로그인 때 받은 nextAction만 믿으면 대기 화면에 갇힌다.
+ */
+export function applyServerAccountState(next: {
+  status: NonNullable<AuthUserSummary['status']>
+  nextAction: AuthNextAction
+}) {
+  if (!isAuthenticated()) return
+  if (session.nextAction === next.nextAction && session.user?.status === next.status) return
+  session = normalizeSession({
+    tokens: session.tokens,
+    user: session.user ? { ...session.user, status: next.status } : null,
+    nextAction: next.nextAction,
+  })
+  persistSession(session)
+  notify()
+}
+
 /** @deprecated Prefer setSession / clearSession. 토큰 없이 authenticated 불가. */
 export function setAuthStatus(next: AuthStatus) {
   if (next === 'guest' || !hasAccessToken(session.tokens)) {

@@ -58,20 +58,22 @@ function AuthEntryNavigation() {
   )
 
   useEffect(() => {
+    const live = getLiveActivities()
+    const top = live[live.length - 1]
+
     if (authStatus === 'authenticated') {
-      if (nextAction === 'WAIT_FOR_APPROVAL') {
-        actions.replace('RegistrationStatus', { mode: 'wait' }, { animate: false })
-        return
-      }
-      if (nextAction === 'ACTION_REQUIRED') {
-        actions.replace('RegistrationStatus', { mode: 'resubmit' }, { animate: false })
-      }
+      // 이미 RegistrationStatus면 다시 replace하지 않는다. replace가 스택 epoch를 바꿔
+      // 이 effect를 또 부르므로, 조건 없이 replace하면 무한 루프가 된다.
+      if (nextAction === 'NONE' || top?.name === 'RegistrationStatus') return
+      actions.replace(
+        'RegistrationStatus',
+        { mode: nextAction === 'ACTION_REQUIRED' ? 'resubmit' : 'wait' },
+        { animate: false },
+      )
       return
     }
 
     // guest: 인증 필요 화면이면 Login으로 정리 (deep link / 세션 만료 / 스택 잔존)
-    const live = getLiveActivities()
-    const top = live[live.length - 1]
     if (top && AUTH_REQUIRED_ACTIVITIES.has(top.name)) {
       navigateToRootLogin(live.length, { animate: false })
     }

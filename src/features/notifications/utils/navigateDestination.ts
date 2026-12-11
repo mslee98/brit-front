@@ -1,4 +1,6 @@
 import { actions } from '../../../stackflow/stackflow'
+import { navigateToRootHome } from '../../../stackflow/navigateToRootHome'
+import { isAuthenticated } from '../../auth/stores/authSession.store'
 import { openDisputeChatById } from '../../trade/utils/openDisputeChat'
 import type { NotificationDestination } from './resolveNotificationDestination'
 
@@ -34,6 +36,11 @@ export function navigateDestination(dest: NotificationDestination): void {
       actions.push('RegistrationStatus', { mode: dest.mode }, { animate: true })
       return
     case 'Login':
+      // 로그인한 상태에서 알림으로 로그인 화면에 가지 않는다.
+      if (isAuthenticated()) {
+        navigateToRootHome()
+        return
+      }
       actions.push('Login', {}, { animate: true })
       return
     case 'DisputeChat':

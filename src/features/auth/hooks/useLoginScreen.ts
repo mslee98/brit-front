@@ -15,7 +15,7 @@ import { resetAccountRecoveryDraft } from './useAccountRecoveryScreen'
 import { resetFindLoginIdDraft } from './useFindLoginIdScreen'
 import { resetSignupDraft } from '../stores/signupDraft.store'
 import { resetSignupSecrets } from '../stores/signupSecrets.store'
-import { setSession } from '../stores/authSession.store'
+import { getAuthNextAction, isAuthenticated, setSession } from '../stores/authSession.store'
 import {
   messageForLoginError,
   validateLoginFields,
@@ -48,6 +48,16 @@ export function useLoginScreen() {
   useEffect(() => {
     resetSignupDraft()
     resetSignupSecrets()
+  }, [])
+
+  // 이미 로그인한 사용자가 링크·알림으로 들어오면 로그인 화면을 보여 주지 않는다.
+  // (대기·재제출 세션은 AuthEntryNavigation이 RegistrationStatus로 보낸다.)
+  useEffect(() => {
+    if (isAuthenticated() && getAuthNextAction() === 'NONE') {
+      navigateToRootHome(activities.length, { animate: false })
+    }
+    // 진입 시 한 번만 확인한다. 로그인 성공 뒤 이동은 finishLogin이 맡는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const finishLogin = (

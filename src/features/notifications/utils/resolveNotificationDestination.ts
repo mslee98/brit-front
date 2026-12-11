@@ -178,7 +178,12 @@ export function resolveNotificationDestination(
     return { kind: 'RegistrationStatus', mode: 'resubmit' }
   }
 
-  if (type === 'USER_REGISTRATION_APPROVED' || type === 'USER_REGISTRATION_REQUESTED') {
+  // 승인 알림은 이미 로그인한 사용자가 받는다. 예전 데이터의 `/auth/login` 링크는 따르지 않는다.
+  if (type === 'USER_REGISTRATION_APPROVED') {
+    return { kind: 'Home' }
+  }
+
+  if (type === 'USER_REGISTRATION_REQUESTED') {
     if (deepLink) {
       const fromLink = destinationFromDeepLink(deepLink)
       if (fromLink.kind !== 'none') return fromLink

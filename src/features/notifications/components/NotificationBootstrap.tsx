@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import { useAuthStatus } from '../../auth/stores/authSession.store'
+import { getAuthNextAction, useAuthStatus } from '../../auth/stores/authSession.store'
+import { syncAccountStateFromServer } from '../../auth/utils/syncAccountStateFromServer'
 import { sseNotificationSource } from '../adapters/sseNotificationSource'
 import {
   getUnreadNotificationCount,
@@ -70,8 +71,21 @@ async function syncNotifications() {
   }
 }
 
+const ACCOUNT_STATE_EVENT_TYPES = new Set([
+  'USER_REGISTRATION_APPROVED',
+  'USER_REGISTRATION_REJECTED',
+])
+
+/** 승인 대기·재제출 중인 세션만 서버 계정 상태로 다시 맞춘다. */
+function syncAccountStateIfPending() {
+  if (getAuthNextAction() !== 'NONE') {
+    void syncAccountStateFromServer()
+  }
+}
+
 /**
  * 로그인·foreground·SSE로 Inbox 동기화 및 인앱 dispatch.
+ * 가입 승인·반려 알림이 오면 세션의 nextAction도 서버 기준으로 맞춘다.
  */
 export function NotificationBootstrap() {
   const authStatus = useAuthStatus()
@@ -86,6 +100,7 @@ export function NotificationBootstrap() {
     }
 
     void syncNotifications()
+    syncAccountStateIfPending()
     syncedRef.current = true
 
     sseNotificationSource.connect((item) => {
@@ -94,11 +109,15 @@ export function NotificationBootstrap() {
         setUnreadNotificationCount(getUnreadNotificationCount() + 1)
       }
       dispatchInboxItem(item)
+      if (ACCOUNT_STATE_EVENT_TYPES.has(item.type)) {
+        void syncAccountStateFromServer({ expectChange: true })
+      }
     })
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         void syncNotifications()
+        syncAccountStateIfPending()
       }
     }
 
