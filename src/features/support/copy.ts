@@ -9,10 +9,13 @@ export const SUPPORT_COPY = {
   chatSectionHeader: '그 외 문의',
   myConversationsHeader: '내 상담',
   disputeNotice: '상대와 문제가 생겼다면 거래 화면의 분쟁 채팅을 이용해 주세요.',
-  chatCta: '상담원과 채팅하기',
   botName: 'Brit 도우미',
   undo: '이전 질문',
-  restart: '처음부터',
+  restart: '처음으로',
+  end: '상담 종료',
+  endedReply: '상담을 종료했어요. 궁금한 게 생기면 언제든 다시 물어봐 주세요.',
+  restartAfterEnd: '처음부터 다시 시작하기',
+  endedNotice: '상담이 종료됐어요.',
 } as const
 
 /** 상담 상태(서버 SupportConversationStatus) → 사용자 라벨 */

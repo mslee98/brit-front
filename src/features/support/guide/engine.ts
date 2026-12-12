@@ -1,7 +1,15 @@
 /**
  * 가이드 엔진 — 트리와 선택 경로만으로 대화 턴을 계산하는 순수 함수.
  */
-import type { GuideChoice, GuideNode, GuidePath, GuideTree, GuideTurn } from './types'
+import type {
+  GuideAction,
+  GuideChoice,
+  GuideLeafNode,
+  GuideNode,
+  GuidePath,
+  GuideTree,
+  GuideTurn,
+} from './types'
 
 export function startTranscript(): GuidePath {
   return []
@@ -38,6 +46,13 @@ export function choose(tree: GuideTree, path: GuidePath, choiceId: string): Guid
   if (node.kind !== 'question') return path
   if (!node.choices.some((c) => c.id === choiceId)) return path
   return [...path, choiceId]
+}
+
+/** 리프의 상담원 연결 액션 — 화면에서는 선택 메뉴가 아니라 빠른 버튼으로 보인다 */
+export function findChatAction(
+  leaf: GuideLeafNode,
+): Extract<GuideAction, { kind: 'chat' }> | undefined {
+  return leaf.actions.find((a): a is Extract<GuideAction, { kind: 'chat' }> => a.kind === 'chat')
 }
 
 export function undo(path: GuidePath): GuidePath {

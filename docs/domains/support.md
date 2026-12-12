@@ -41,8 +41,11 @@
 
 **UI 원칙 (MVP)**
 
-- 허브: 설정 화면과 같은 SEED `List`·`ListButtonItem`·`ListHeader` · 분쟁 안내 `Callout` · 하단 「상담원과 채팅하기」(`BottomActionButton` neutralWeak).
-- 가이드: 챗봇형 대화 로그. 도우미 말풍선(`bg.neutralWeak`) · 내 답 말풍선(`bg.brandWeak`) · 선택지는 전체 폭 `ActionButton` neutralWeak · 이동은 brandSolid · 「이전 질문」「처음부터」 ghost.
+- 허브: 설정 화면과 같은 SEED `List`·`ListButtonItem`·`ListHeader` · 분쟁 안내 `Callout`. 하단 상담 CTA는 두지 않는다 — 상담원 연결은 가이드(QnA)를 거쳐 리프의 「상담원과 채팅하기」로만 들어간다(진행 중인 상담은 「내 상담」에서 다시 연다).
+- 가이드: 메신저형 대화 로그(공용 `ChatBubble`·`ChatAvatar`). 도우미는 회색 말풍선 + 헤드셋 아바타, 내 답은 파란 말풍선, 턴마다 시각 표시.
+  - 선택지·바로 가기: 테두리 카드 안 SEED `List`·`ListButtonItem`(글씨 `fg.brand`).
+  - 빠른 버튼(`bg.brandWeak` + `fg.brand`): 「상담원과 채팅하기」(리프에 chat 액션이 있을 때) · 「이전 질문」「처음으로」 · 「상담 종료」.
+  - 상담 종료: 내 말풍선 → 도우미 안내 + 「처음부터 다시 시작하기」 → 「상담이 종료됐어요.」 알약. 별점 평가는 저장 API가 생기면 붙인다.
 - 새 트리 추가 = `trees/*.ts` 작성 + `SUPPORT_GUIDE_TOPICS`에 등록 + spec 실행.
 
 **권장 착수 순서:** ~~FE-B7 → FE-CS-MVP → FE-CS-2 → API-CS → AD-CS → FE-CS-3~~. 후속: migration·ops-summary·소켓 (§14.4).
@@ -272,7 +275,7 @@ UI 셸(Queue / Chat / Inspector)은 재사용. 상세는 §9–§13 · Admin [`o
 - 허브: 「무엇을 도와드릴까요?」+ 주제 7개 가이드.  
 - 가이드 중: 짧은 질문 + 큰 선택 버튼 (챗봇 턴).  
 - 리프 답변: 한두 문장 + 「이 화면으로 이동」.  
-- 채팅 CTA: 「상담원과 채팅하기」— MVP에서는 안내 시트/URL. 실채팅 후엔 Conversation 화면.  
+- 채팅 CTA: 「상담원과 채팅하기」— 가이드 리프에서만 노출(허브 하단 CTA 없음). 실채팅 후엔 Conversation 화면.  
 - 분쟁: 일반 가이드에 넣지 않고 거래 분쟁 플로우로.
 
 ---

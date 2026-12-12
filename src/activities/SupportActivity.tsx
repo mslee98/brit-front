@@ -1,6 +1,7 @@
 /**
  * SupportActivity — 고객센터 허브 (FE-CS-MVP · FE-CS-2).
- * 주제는 가이드로 보내고, 하단 CTA로 바로 상담 안내를 연다.
+ * 상담원 연결은 하단 CTA로 바로 열지 않는다. 가이드(QnA)로 먼저 안내하고,
+ * 가이드의 답에서 해결되지 않을 때 상담원과 채팅하기로 넘어간다.
  */
 import type { ActivityComponentType } from '@stackflow/react'
 import {
@@ -20,7 +21,6 @@ import { SUPPORT_CHAT_TOPICS, SUPPORT_GUIDE_TOPICS } from '../features/support/g
 import { useSupportHubScreen } from '../features/support/hooks/useSupportHubScreen'
 import { supportTopicLabel } from '../features/support/utils/supportTopicLabel'
 import { formatDayHeading } from '../shared/utils/formatDate'
-import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />
 
@@ -30,12 +30,6 @@ const SupportActivity: ActivityComponentType<'Support'> = () => {
   return (
     <ActivityScreenLayout
       title={SUPPORT_COPY.hubTitle}
-      bottomCTABehavior="fixed"
-      fixedBottom={
-        <BottomActionButton size="large" variant="neutralWeak" onClick={() => screen.openChat()}>
-          {SUPPORT_COPY.chatCta}
-        </BottomActionButton>
-      }
     >
       <VStack px="spacingX.globalGutter" pt="x4" pb="x6" gap="x6">
         <VStack gap="spacingY.betweenText">
