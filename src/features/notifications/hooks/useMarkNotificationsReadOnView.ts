@@ -8,6 +8,10 @@ import {
 } from '../api/notifications.api'
 import { markInboxItemsReadByReference, setUnreadNotificationCount } from '../notification.store'
 
+/** 화면 진입 직후 활성 상태가 잠깐 바뀌어도 같은 대상에 요청을 두 번 보내지 않는다 */
+const DUPLICATE_WINDOW_MS = 2000
+const lastMarkedAt = new Map<string, number>()
+
 /** 서버가 알림을 읽음으로 바꾼 뒤(행동·화면 진입) 배지 숫자를 서버 값으로 맞춘다. */
 export async function refreshUnreadNotificationCount(): Promise<void> {
   if (!shouldUseNotificationsHttpApi()) return
@@ -30,6 +34,10 @@ export function useMarkNotificationsReadOnView(
 ): void {
   useEffect(() => {
     if (!isVisible || !referenceId || !shouldUseNotificationsHttpApi()) return
+    const key = `${referenceType}:${referenceId}`
+    const now = Date.now()
+    if (now - (lastMarkedAt.get(key) ?? 0) < DUPLICATE_WINDOW_MS) return
+    lastMarkedAt.set(key, now)
     markInboxItemsReadByReference(referenceType, referenceId)
     void markNotificationsReadByReference({ referenceType, referenceId })
       .then(refreshUnreadNotificationCount)
