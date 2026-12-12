@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useActivity, type ActivityComponentType } from '@stackflow/react'
-import { Text, VStack } from '@seed-design/react'
+import { HStack, Text, VStack } from '@seed-design/react'
+import { ActionButton } from 'seed-design/ui/action-button'
 
 import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
 import { RealtimeConnectionNotice } from '../features/trade/components/RealtimeConnectionNotice'
@@ -130,6 +131,17 @@ const TradeActivity: ActivityComponentType<'Trade'> = () => {
           <Text textStyle="t7Bold" color="fg.neutral">
             거래를 찾을 수 없어요
           </Text>
+          <Text textStyle="t5Regular" color="fg.neutralMuted">
+            진행 중인 거래는 홈에서, 끝난 거래는 거래내역에서 볼 수 있어요.
+          </Text>
+          <HStack gap="x2" pt="x3">
+            <ActionButton size="medium" variant="neutralWeak" onClick={screen.handleGoHome}>
+              홈으로
+            </ActionButton>
+            <ActionButton size="medium" variant="neutralWeak" onClick={screen.handleOpenTransactions}>
+              거래내역 보기
+            </ActionButton>
+          </HStack>
         </VStack>
       </ActivityScreenLayout>
     </>
