@@ -16,7 +16,7 @@ import { logNavigation } from '../navigationLog'
  *
  * 별개로 SEED AppScreen(usePreventTouchDuringTransition)은 전환 중 touch 이벤트를 막아
  * 터치 기기에서 click이 아예 생기지 않는다. `isStackTouchBlocked`는 그 상태를 그대로 알려 준다
- * (워치독과 무관하게 Stackflow globalTransitionState를 따른다). @see useTransitionSafePress
+ * (워치독과 무관하게 Stackflow globalTransitionState를 따른다). @see transitionTapRecovery
  */
 
 type Task = { key?: string; run: () => void }
@@ -27,13 +27,15 @@ const STUCK_LOADING_MS = 700
 let transitioning = false
 /** Stackflow globalTransitionState === 'loading' 원본. 워치독이 바꾸지 않는다 */
 let stackLoading = false
+/** 마지막으로 loading이 끝난 시각 (performance.now). touch 차단 리스너는 React effect라 조금 늦게 풀린다 */
+let stackLoadingEndedAt = -Infinity
 let flushing = false
 const queue: Task[] = []
 let stuckTimer: ReturnType<typeof setTimeout> | null = null
 
-/** SEED AppScreen이 지금 touch를 막고 있는지 (전환 애니메이션 중) */
-export function isStackTouchBlocked(): boolean {
-  return stackLoading
+/** SEED AppScreen이 touch를 막고 있거나 막 풀린 참인지 (전환 애니메이션 중·직후) */
+export function isStackTouchBlocked(graceMs = 0): boolean {
+  return stackLoading || performance.now() - stackLoadingEndedAt <= graceMs
 }
 
 export function isStackTransitioning(): boolean {
@@ -98,6 +100,7 @@ export function navigationSchedulerPlugin(): StackflowPlugin {
     },
     onChanged({ actions }) {
       const next = actions.getStack().globalTransitionState === 'loading'
+      if (stackLoading && !next) stackLoadingEndedAt = performance.now()
       stackLoading = next
       const becameIdle = transitioning && !next
       transitioning = next

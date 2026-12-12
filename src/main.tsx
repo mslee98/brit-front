@@ -25,6 +25,7 @@ import './app/styles/tap-scale.css'
 import './index.css'
 import { LEGACY_PATH_REDIRECTS, normalizePathname } from './shared/constants/app-layout'
 import { appHistory } from './stackflow/appHistory'
+import { installTransitionTapRecovery } from './stackflow/transitionTapRecovery'
 import App from './App.tsx'
 
 const legacyRedirect = LEGACY_PATH_REDIRECTS[normalizePathname(window.location.pathname)]
@@ -33,6 +34,7 @@ if (legacyRedirect) {
 }
 
 initPwaInstallPromptListener()
+installTransitionTapRecovery()
 
 // trade → home wallet: API refresh 또는 mock optimistic
 setOnTradeCompleted((input) => {

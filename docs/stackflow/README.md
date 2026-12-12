@@ -216,12 +216,12 @@ Seed 전환은 최상단 Activity의 `transitionState` 변화로 인라인 trans
 
 - push·replace: 전환 중이면 플러그인이 막고, `idle`이 되면 순서대로 실행한다.
 - pop: 플러그인에서 막지 않는다. Stackflow는 한 플러그인이 `preventDefault`해도 다른 플러그인 훅을 계속 실행해서, history-sync가 `history.back()`을 예약해 URL만 뒤로 간다. 그래서 `goBack`·`exitTo`·`ActivityScreenLayout`의 헤더 버튼이 `runWhenStackIdle(fn, 'back')`으로 미룬다. 같은 key는 하나만 대기해서 연타가 여러 화면을 닫지 않는다.
-- 나가는 중(`exit-*`)인 화면의 헤더 버튼은 무시한다.
-- **전환 중 터치는 click이 생기지 않는다.** SEED `AppScreen`이 Stackflow `usePreventTouchDuringTransition`으로 전환(loading) 동안 `touchstart`·`touchend`를 `preventDefault`한다. 화면이 열리자마자(약 30~300ms) 누른 헤더 뒤로가기가 핸들러까지 오지 않아 「가끔 뒤로가기가 안 됨」으로 보였다. 헤더 뒤로·닫기는 `useTransitionSafePress`로 묶어, 누르는 동안 touch가 막혀 있었으면 `pointerup`에서 처리하고(이어서 오는 click은 무시) 평소에는 click으로 처리한다. 헤더 밖에 직접 만든 뒤로 버튼도 같은 hook을 쓴다.
+- 나가는 중(`exit-*`)인 화면은 탭을 받지 않는다. 헤더 버튼은 `isExiting`으로 무시하고, 화면 전체는 `layout.css`에서 `pointer-events: none`이다. SEED는 퇴장 애니메이션 동안 그 화면의 dim이 아래 화면을 덮어서, 뒤로가기 직후 이전 화면의 목록·버튼을 눌러도(마우스 포함) 반응이 없었다.
+- **전환 중 터치는 click이 생기지 않는다.** SEED `AppScreen`이 Stackflow `usePreventTouchDuringTransition`으로 전환(loading) 동안 `touchstart`·`touchend`를 `preventDefault`한다. 화면이 열리자마자(약 30~300ms) 누른 헤더 뒤로가기·목록 항목·버튼이 핸들러까지 오지 않아 「가끔 눌러도 반응이 없음」으로 보였다. `transitionTapRecovery`(`main.tsx`에서 한 번 설치)가 document capture 단계에서 탭을 보고, 전환 중(·직후 120ms)이고 touch가 실제로 막혔으면 눌린 버튼·링크에 `click()`을 한 번 보낸다. 막히지 않은 탭은 브라우저 click에 맡기고, 움직인 터치(스크롤)·나가는 화면 안 요소는 건너뛴다. 이동 자체는 위 스케줄러가 전환 뒤로 미룬다.
 - 새 화면에서 헤더 밖 뒤로 버튼을 만들면 `goBack()`을 쓴다. `useFlow().pop()`을 직접 부르면 이 보호를 받지 못한다.
 - 단순 “이전 화면”이면 `ActivityScreenLayout`에 `onBack`을 넘기지 않는다 (기본 `goBack`). step 내부 이동만 커스텀 `onBack`.
 - `globalTransitionState`가 loading에 고착되면 ~700ms 후 강제 idle + 큐 flush (`force-idle` 로그).
-- DEV 콘솔에서 `[nav]`로 필터하면 push/pop/defer/drop-duplicate/force-idle/guard-intercept/press-during-transition 로그를 볼 수 있다.
+- DEV 콘솔에서 `[nav]`로 필터하면 push/pop/defer/drop-duplicate/force-idle/guard-intercept/tap-during-transition 로그를 볼 수 있다.
 
 `BottomActionButton`·`MotionChipButton`은 `disabled`·`loading`일 때 탭 scale을 끈다. 래퍼에 걸린 애니메이션이 눌리지 않는 버튼에서도 재생돼 이동 실패처럼 보였다.
 - 거래소 → 거래 요청은 대기 화면을 `push`한다. 요청이 끝나면 `exitTo('Market')`로 기존 거래소에 돌아간다(스크롤·정렬 유지, 복귀 시 목록 조용히 갱신).

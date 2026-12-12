@@ -94,3 +94,14 @@ html[data-keyboard-open='true'] {
     background-clip: text;
   }
 }
+
+/*
+ * 나가는 중(exit-*)인 화면은 탭을 받지 않고 아래 화면으로 흘려보낸다.
+ * SEED는 퇴장 애니메이션 동안 그 화면의 dim이 아래 화면을 덮어, 뒤로가기 직후
+ * 이전 화면의 목록·버튼을 눌러도 반응이 없었다. 이동은 navigationSchedulerPlugin이 전환 뒤로 미룬다.
+ * @see docs/stackflow/README.md — 전환 중 이동
+ */
+.seed-app-screen__root[data-transition-state^='exit'],
+.seed-app-screen__root[data-transition-state^='exit'] * {
+  pointer-events: none !important;
+}

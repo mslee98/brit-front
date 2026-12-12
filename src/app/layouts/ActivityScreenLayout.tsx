@@ -14,7 +14,6 @@ import { AppScreen, AppScreenContent, type AppScreenProps } from 'seed-design/ui
 
 import { BACK_INTENT_KEY, goBack } from '../../stackflow/navigation'
 import { runWhenStackIdle } from '../../stackflow/plugins/navigationSchedulerPlugin'
-import { useTransitionSafePress } from '../../stackflow/useTransitionSafePress'
 import { BottomCTA, type BottomCTABehavior } from '../../shared/ui/BottomCTA'
 
 /** Standard Top Navigation 왼쪽 액션 — Back(히스토리) vs Close(플로우 종료) */
@@ -96,13 +95,8 @@ export function ActivityScreenLayout({
       runWhenStackIdle(() => (handler ? handler(e) : fallback?.()), BACK_INTENT_KEY)
     }
 
-  // 전환 중 터치는 SEED가 click을 막으므로 pointerup으로도 받는다
-  const backPress = useTransitionSafePress(handleNavIntent(onBack, goBack))
-  const closePress = useTransitionSafePress(handleNavIntent(onClose))
-  const flowClosePress = useTransitionSafePress(handleNavIntent(onFlowClose))
-
   const flowCloseButton = onFlowClose ? (
-    <AppBarIconButton aria-label="닫기" type="button" {...flowClosePress}>
+    <AppBarIconButton aria-label="닫기" type="button" onClick={handleNavIntent(onFlowClose)}>
       <IconXmarkLine />
     </AppBarIconButton>
   ) : null
@@ -117,17 +111,21 @@ export function ActivityScreenLayout({
           {leftAction !== 'none' && (
             <AppBarLeft>
               {leftAction === 'close' ? (
-                <AppBarIconButton aria-label="닫기" type="button" {...closePress}>
+                <AppBarIconButton aria-label="닫기" type="button" onClick={handleNavIntent(onClose)}>
                   <IconXmarkLine />
                 </AppBarIconButton>
               ) : isRoot ? (
                 // Seed BackButton은 root에서 숨는다 — 새로고침·딥링크 진입도 Home으로 나갈 수 있게
-                <AppBarIconButton aria-label="뒤로" type="button" {...backPress}>
+                <AppBarIconButton
+                  aria-label="뒤로"
+                  type="button"
+                  onClick={handleNavIntent(onBack, goBack)}
+                >
                   <IconChevronLeftLine />
                 </AppBarIconButton>
               ) : (
                 // 기본 pop 대신 goBack — 전환 중 연타·나가는 화면의 탭을 걸러낸다
-                <AppBarBackButton {...backPress} />
+                <AppBarBackButton onClick={handleNavIntent(onBack, goBack)} />
               )}
             </AppBarLeft>
           )}
