@@ -334,7 +334,6 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
 | 1 | migration · ops-summary · `/support` 소켓 | 후속 | [`support.md`](../domains/support.md) §14.4 |
-| 2 | 가이드 별점 평가 | 저장 API(가이드 피드백) 먼저 | FE-CS-5에서 UI 보류 |
 | — | ~~FE-B*~~ · ~~FE-CS-MVP/2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~FE-CS-4·5~~ | | 2026-12 |
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
