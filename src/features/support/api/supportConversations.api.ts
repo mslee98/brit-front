@@ -2,7 +2,7 @@
  * supportConversations.api — Nest /v1/support/conversations HTTP.
  * `VITE_USE_MOCK=true`이면 메모리 mock.
  */
-import { httpGet, httpPost } from '../../../shared/api/httpClient'
+import { httpGet, httpPost, httpPostFile } from '../../../shared/api/httpClient'
 import { shouldUseHttpApi } from '../../../shared/api/apiMode'
 
 export type SupportConversationDetail = {
@@ -26,6 +26,8 @@ export type SupportPartyMessage = {
   displayName: string
   isMine: boolean
   body: string
+  /** 사진 메시지면 자산 URL */
+  imageUrl?: string | null
   createdAt: string
 }
 
@@ -144,5 +146,31 @@ export function postSupportMessage(
   return httpPost<SupportPartyMessage>(
     `/v1/support/conversations/${conversationId}/messages`,
     { body },
+  )
+}
+
+/** 상담 사진 보내기 (jpeg·png·webp, 5MB 이하) */
+export function uploadSupportImage(
+  conversationId: string,
+  file: File,
+): Promise<SupportPartyMessage> {
+  if (!shouldUseHttpApi()) {
+    const message: SupportPartyMessage = {
+      id: `mock-img-${Date.now()}`,
+      authorType: 'USER',
+      displayName: '나',
+      isMine: true,
+      body: '사진을 보냈어요.',
+      imageUrl: URL.createObjectURL(file),
+      createdAt: new Date().toISOString(),
+    }
+    const list = mockMessages.get(conversationId) ?? []
+    list.push(message)
+    mockMessages.set(conversationId, list)
+    return Promise.resolve(message)
+  }
+  return httpPostFile<SupportPartyMessage>(
+    `/v1/support/conversations/${conversationId}/images`,
+    file,
   )
 }

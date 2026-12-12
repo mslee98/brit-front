@@ -1,13 +1,16 @@
-/* Composer 52 / textarea 40 / button 36. SEED 폼 높이와 기준선을 분리한다. */
+/*
+ * 메신저형 알약 입력창 — Composer 48 / textarea 40 / button 36.
+ * 색은 SEED 시맨틱 토큰(toss-theme.css가 토스 회색으로 덮어쓴다).
+ */
 .chat-composer {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 52px;
+  min-height: 48px;
   box-sizing: border-box;
-  padding: 6px;
-  gap: 4px;
-  border-radius: 26px;
+  padding: 4px 6px 4px 10px;
+  gap: 2px;
+  border-radius: var(--seed-radius-full);
   background: var(--seed-color-bg-neutral-weak);
 }
 
@@ -85,4 +88,27 @@
   --seed-box-padding-right: 0px;
   --seed-box-padding-top: 0px;
   --seed-box-padding-bottom: 0px;
+}
+
+.chat-composer .chat-composer__attach {
+  margin-left: -4px;
+}
+
+/* 입력이 없으면 전송 버튼을 숨긴다. 자리는 남겨 입력칸 폭이 튀지 않게 한다. */
+.chat-composer .chat-composer__send {
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.chat-composer .chat-composer__send[data-visible='false'] {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-composer .chat-composer__send {
+    transition: none;
+  }
 }

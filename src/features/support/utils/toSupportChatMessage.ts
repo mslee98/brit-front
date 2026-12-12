@@ -16,6 +16,7 @@ export function toSupportChatMessage(message: SupportPartyMessage): ChatMessage 
     align,
     authorName: message.isMine ? undefined : message.displayName,
     body: message.body,
+    imageUrl: message.imageUrl ?? null,
     createdAt:
       typeof message.createdAt === 'string'
         ? message.createdAt

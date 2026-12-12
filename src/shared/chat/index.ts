@@ -1,4 +1,6 @@
 export type { ChatAlign, ChatComposerState, ChatIdentity, ChatMessage } from './types'
 export { ChatScreen } from './ChatScreen'
-export { ChatThread } from './ChatThread'
+export { ChatAvatar, ChatThread } from './ChatThread'
+export { ChatBubble } from './ChatBubble'
 export { ChatComposer } from './ChatComposer'
+export { pickChatImageFiles } from './pickChatImageFiles'

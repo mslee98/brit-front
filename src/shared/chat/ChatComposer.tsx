@@ -25,23 +25,26 @@ export function ChatComposer({
   onSend,
   onAttach,
   sending = false,
-  placeholder = '메시지를 입력해 주세요',
+  placeholder = '메시지 입력',
 }: Props) {
-  const canSend = draft.trim().length > 0 && !sending
+  const hasDraft = draft.trim().length > 0
+  const canSend = hasDraft && !sending
 
   return (
     <div className="chat-composer">
-      <ActionButton
-        className="chat-composer__attach"
-        size="medium"
-        variant="ghost"
-        layout="iconOnly"
-        aria-label="사진 첨부"
-        disabled={sending}
-        onClick={onAttach}
-      >
-        <Icon svg={<IconPlusLine />} size="x4" />
-      </ActionButton>
+      {onAttach ? (
+        <ActionButton
+          className="chat-composer__attach"
+          size="medium"
+          variant="ghost"
+          layout="iconOnly"
+          aria-label="사진 첨부"
+          disabled={sending}
+          onClick={onAttach}
+        >
+          <Icon svg={<IconPlusLine />} size="x5" color="fg.neutralMuted" />
+        </ActionButton>
+      ) : null}
       <div className="chat-composer__field">
         <TextField
           size="medium"
@@ -68,6 +71,9 @@ export function ChatComposer({
       </div>
       <ActionButton
         className="chat-composer__send"
+        data-visible={hasDraft || sending ? 'true' : 'false'}
+        aria-hidden={!hasDraft && !sending}
+        tabIndex={hasDraft || sending ? undefined : -1}
         size="medium"
         variant="brandSolid"
         layout="iconOnly"

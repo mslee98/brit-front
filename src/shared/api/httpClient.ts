@@ -129,6 +129,8 @@ export async function httpRequest<T>(path: string, options: HttpRequestOptions =
   if (signal?.aborted) controller.abort()
   else signal?.addEventListener('abort', onCallerAbort, { once: true })
 
+  // 파일 업로드(FormData)는 브라우저가 multipart 경계를 담은 Content-Type을 직접 붙인다.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
   let response: Response
   try {
     response = await fetch(url, {
@@ -136,11 +138,11 @@ export async function httpRequest<T>(path: string, options: HttpRequestOptions =
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...authHeaders,
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     if (timedOut) {
@@ -217,6 +219,13 @@ export function httpPost<T>(
     skipAuth: options?.skipAuth,
     headers: options?.headers,
   })
+}
+
+/** multipart 업로드 — 필드 이름 `file` (Nest FileInterceptor('file')) */
+export function httpPostFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData()
+  form.append('file', file)
+  return httpRequest<T>(path, { method: 'POST', body: form, timeoutMs: 60_000 })
 }
 
 export function httpPatch<T>(

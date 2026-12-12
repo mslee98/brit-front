@@ -2,7 +2,7 @@
  * disputes.api — Nest /v1/disputes HTTP.
  * `VITE_USE_MOCK=true`이면 메모리 mock.
  */
-import { httpGet, httpPost } from '../../../shared/api/httpClient'
+import { httpGet, httpPost, httpPostFile } from '../../../shared/api/httpClient'
 import { shouldUseHttpApi } from '../../../shared/api/apiMode'
 
 export type PartyDisputeDetail = {
@@ -132,18 +132,5 @@ export async function uploadDisputeEvidence(
     return message
   }
 
-  const { getAccessToken } = await import('../../auth/stores/authSession.store')
-  const base = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
-  const form = new FormData()
-  form.append('file', file)
-  const token = getAccessToken()
-  const response = await fetch(`${base}/v1/disputes/${disputeId}/evidence`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    body: form,
-  })
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
-  }
-  return (await response.json()) as PartyDisputeMessage
+  return httpPostFile<PartyDisputeMessage>(`/v1/disputes/${disputeId}/evidence`, file)
 }

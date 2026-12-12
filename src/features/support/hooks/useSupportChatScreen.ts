@@ -11,6 +11,7 @@ import {
   getSupportConversation,
   listSupportMessages,
   postSupportMessage,
+  uploadSupportImage,
   type SupportConversationDetail,
   type SupportPartyMessage,
 } from '../api/supportConversations.api'
@@ -111,6 +112,26 @@ export function useSupportChatScreen() {
     }
   }, [conversationId, draft, room?.canChat, sending, snackbar, upsertMessage])
 
+  /** 사진은 한 장씩 차례로 보낸다(순서 보장). 실패하면 서버 안내 문구를 보여 준다. */
+  const handleAttachImages = useCallback(
+    async (files: File[]) => {
+      if (!conversationId || sending || room?.canChat === false || files.length === 0) return
+      setSending(true)
+      try {
+        for (const file of files) {
+          upsertMessage(await uploadSupportImage(conversationId, file))
+        }
+      } catch (error) {
+        const message =
+          error instanceof ApiError && error.message ? error.message : '사진을 보내지 못했어요.'
+        showSnackbar(snackbar, message, 'critical')
+      } finally {
+        setSending(false)
+      }
+    },
+    [conversationId, room?.canChat, sending, snackbar, upsertMessage],
+  )
+
   return {
     conversationId,
     room,
@@ -120,5 +141,6 @@ export function useSupportChatScreen() {
     sending,
     loading,
     handleSend,
+    handleAttachImages,
   }
 }

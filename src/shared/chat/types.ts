@@ -19,7 +19,8 @@ export type ChatComposerState = {
   draft: string
   onDraftChange: (value: string) => void
   onSend: () => void
-  onAttach: () => void
+  /** 없으면 첨부(카메라) 버튼을 숨긴다 */
+  onAttach?: () => void
   sending?: boolean
   placeholder?: string
 }

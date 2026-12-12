@@ -1,0 +1,115 @@
+/*
+ * 메신저형 말풍선. 색·여백·모서리는 SEED 시맨틱 토큰만 쓴다
+ * (toss-theme.css가 토스 값으로 덮어쓴다: brand-solid #3182f6, neutral-weak #f1f4f6).
+ */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.chat-thread__date {
+  align-self: center;
+  margin: var(--seed-dimension-x4) 0 var(--seed-dimension-x2);
+}
+
+.chat-thread__notice {
+  align-self: center;
+  max-width: 85%;
+  margin: var(--seed-dimension-x3) 0;
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* 묶음 사이 16px, 묶음 안 4px */
+.chat-thread__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--seed-dimension-x2);
+  width: 100%;
+  margin-top: var(--seed-dimension-x1);
+}
+
+.chat-thread__row--start {
+  margin-top: var(--seed-dimension-x4);
+}
+
+.chat-thread__row--mine {
+  justify-content: flex-end;
+}
+
+.chat-thread__avatar-slot {
+  flex: 0 0 36px;
+  width: 36px;
+}
+
+.chat-thread__bot-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--seed-radius-full);
+  background: var(--seed-color-bg-brand-weak);
+}
+
+.chat-thread__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--seed-dimension-x1);
+  min-width: 0;
+  max-width: 75%;
+}
+
+.chat-thread__row--mine .chat-thread__column {
+  align-items: flex-end;
+}
+
+.chat-thread__line {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--seed-dimension-x1_5);
+  min-width: 0;
+}
+
+.chat-thread__meta {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.chat-thread__status {
+  align-self: flex-end;
+}
+
+.chat-bubble {
+  min-width: 0;
+  padding: var(--seed-dimension-x3) var(--seed-dimension-x4);
+  border-radius: var(--seed-radius-r5);
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble--mine {
+  background: var(--seed-color-bg-brand-solid);
+  color: var(--seed-color-fg-neutral-inverted);
+}
+
+.chat-bubble--other {
+  background: var(--seed-color-bg-neutral-weak);
+  color: var(--seed-color-fg-neutral);
+}
+
+.chat-thread__image-button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: 100%;
+  cursor: zoom-in;
+}
+
+.chat-thread__image {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--seed-radius-r5);
+}

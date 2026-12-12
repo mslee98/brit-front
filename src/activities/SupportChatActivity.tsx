@@ -1,16 +1,24 @@
 /**
  * SupportChatActivity — Brit 고객센터 실채팅 (FE-CS-3).
- * 첨부 없음 · 5초 폴링은 useSupportChatScreen.
+ * 사진 첨부(+ 버튼·붙여넣기·끌어 놓기) · 5초 폴링은 useSupportChatScreen.
  */
-import type { ActivityComponentType } from '@stackflow/react'
+import { useRef } from 'react'
+import { useActivity, type ActivityComponentType } from '@stackflow/react'
 import { Text, VStack } from '@seed-design/react'
 
-import { ChatScreen } from '../shared/chat'
+import { ChatScreen, pickChatImageFiles } from '../shared/chat'
 import { useSupportChatScreen } from '../features/support/hooks/useSupportChatScreen'
 
 const SupportChatActivity: ActivityComponentType<'SupportChat'> = () => {
+  const { isActive } = useActivity()
   const screen = useSupportChatScreen()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const canChat = screen.room?.canChat === true
+
+  function sendFiles(files: FileList | File[] | null) {
+    const picked = pickChatImageFiles(files)
+    if (picked.length > 0) void screen.handleAttachImages(picked)
+  }
 
   return (
     <ChatScreen
@@ -25,7 +33,7 @@ const SupportChatActivity: ActivityComponentType<'SupportChat'> = () => {
         draft: screen.draft,
         onDraftChange: screen.setDraft,
         onSend: () => void screen.handleSend(),
-        onAttach: () => undefined,
+        onAttach: () => fileInputRef.current?.click(),
         sending: screen.sending,
       }}
       closedFooter={
@@ -37,7 +45,22 @@ const SupportChatActivity: ActivityComponentType<'SupportChat'> = () => {
           </VStack>
         ) : null
       }
-      dropEnabled={false}
+      onFiles={sendFiles}
+      dropEnabled={isActive && canChat && !screen.sending}
+      extras={
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = event.target.files
+            sendFiles(files ? [...files] : null)
+            event.target.value = ''
+          }}
+        />
+      }
     />
   )
 }
