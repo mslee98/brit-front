@@ -27,7 +27,7 @@
 | 3 | **업체 연결** | 범용 **연결 모드** 확정(§5.0): 업체 회원 유지 + BRIT 팝업 인증·code만 반환. IdP/iframe은 비기본. Intent·D13은 후속 |
 
 **최근 완료 (2026-11-25):** 알림 UX §6-1 · SEC-B1…B14 · **AC-1~4** · **NT-11** · **TQ-0** + Gate3 · **TQ-1** Postgres Int · **Admin ops 백로그**(AD-*).  
-**최근 FE/CS (2026-12):** FE-B1–B13 · FE-CS-MVP/CS-2 · **API-CS** · **AD-CS** · **FE-CS-3** 실채팅.  
+**최근 FE/CS (2026-12):** FE-B1–B13 · FE-CS-MVP/CS-2 · **API-CS** · **AD-CS** · **FE-CS-3** 실채팅 · **FE-CS-4·5** 메신저형 채팅·QnA·상담 사진 · **QA-9** 전환 중 탭 유실.  
 **최근 업체 연동 (2026-12-10):** **MC-P10** 업체 도메인·연동 주소 이전 안전장치 · 요청 타임아웃 「확인 중」 · **QA-5** 완료 확인.  
 **지금 메울 것 (우선순위):**  
 1. **AD-*** — Admin 워크벤치 잔여 ([`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md)) · ~~TQ-2~~ · ~~TQ-3~~ 완료
@@ -240,6 +240,7 @@ SoT: [`brit-api/docs/p0/security-money-flow-hardening.md`](../../../brit-api/doc
 | QA-5 | API spec 타입 오류 | `[x]` | API | brit-api `8d7e6f2`에서 spec mock 타입 오류 19건 수정. 2026-12-10 `tsc --noEmit -p tsconfig.json` 통과 확인 | — |
 | QA-6 | history-sync 내부 형식 의존 | `[~]` | FE | `backGuard`가 `@stackflow/plugin-history-sync` 1.11.x의 history state 형식을 직접 읽음 (코드·`docs/stackflow/README.md`에 메모) | 업그레이드 시 형식 재확인 또는 버전 고정 |
 | QA-7 | Stackflow 플러그인 정리 | `[ ]` | FE | `navigationSchedulerPlugin`과 `stackSnapshotPlugin`이 비슷한 전환 상태를 각각 추적 | 동작 검증 후 합칠지 결정 (선택) |
+| QA-9 | 전환 중 탭 유실 (헤더 뒤로·목록) | `[x]` | FE | 2026-12-13. SEED `AppScreen`이 전환(~300ms) 동안 touch를 `preventDefault`해 터치 기기에서 click이 안 생겼고, 퇴장 중 화면의 dim이 이전 화면을 덮었다. `transitionTapRecovery`(막힌 탭만 `click()` 1회) + 퇴장 화면 `pointer-events: none`. 브라우저 측정: 열리는 중 목록 0/12→12/12 · 뒤로 직후 목록 0/12→12/12 · 헤더 뒤로 35/35 (터치·마우스). `docs/stackflow/README.md` | 실기기(iOS·Android) 확인 — NT-9와 함께 |
 | QA-8 | SEED 메이저 업그레이드 | `[ ]` | FE | 설치 `react` 1.2.12 · `css` 1.2.14 · `stackflow` 1.1.25 / 최신(2026-11-05) `react`·`css` 3.2.0 · `stackflow` 2.1.0. 사용 범위: `@seed-design/react` 152파일, snippet(`seed-design/ui` 30개) 128파일, `.seed-*` 클래스 덮어쓰기 CSS 6파일, `toss-theme.css` 토큰 21개 | 기능 작업과 분리한 브랜치에서: 패키지 → snippet 재설치(직접 고친 부분 병합) → `Badge` snippet 전환(13파일)·`Chip.Root`→`Chip.Button` → `bg.layer-fill` 등 제거 토큰 교체 → BottomSheet 자동 포커스·AppScreen 포커스 변경 실검증. 이후 직접 만든 `shared/ui/WheelPicker`(거래내역 월 선택)를 SEED `WheelPicker`(2.2+)로 바꿀지 검토 |
 
 ---
@@ -272,7 +273,7 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 
 ## 10. 추천 진행 순서 · 다음 큐
 
-갱신: 2026-12-10. 새 세션은 **트랙을 고른 뒤** 해당 큐의 맨 위부터 잡는다.
+갱신: 2026-12-13. 새 세션은 **트랙을 고른 뒤** 해당 큐의 맨 위부터 잡는다.
 
 ### 지금 상태 (2026-12-10)
 
@@ -282,6 +283,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | API-CS (`support_conversations`) | ✅ 코드 · ⚠️ 로컬 migration 드리프트 | [`support.md`](../domains/support.md) §14.1 |
 | AD-CS Inquiry Workbench | ✅ | [`ops-workbench-backlog.md`](../../../brit-admin/docs/ops-workbench-backlog.md) AD-CS · [`ops-phase2-ux-design.md`](../../../brit-admin/docs/ops-phase2-ux-design.md) §9 |
 | **FE-CS-3** 소비자 실채팅 | ✅ | [`support.md`](../domains/support.md) §14.3 |
+| FE-CS-4·5 메신저형 채팅·QnA · 상담 사진 | ✅ 2026-12-12 | [`fe-consumer-gaps.md`](./fe-consumer-gaps.md) §2 |
+| QA-9 전환 중 탭 유실 | ✅ 2026-12-13 | [`stackflow/README.md`](../stackflow/README.md) 전환 중 이동 |
 | ~~TQ-2~~ settle 복구 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.7 |
 | ~~TQ-3~~ Ops/게이트 | ✅ | [`merchant.md`](../domains/merchant.md) §18.2.8 |
 | MC-P10 업체 연동 주소 이전 안전장치 | ✅ | [`p0-partner-admin-onboarding.md`](../../../brit-api/docs/p0/p0-partner-admin-onboarding.md) §3 · 런북 [`runbook-partner-endpoint-migration.md`](../../../brit-admin/docs/runbook-partner-endpoint-migration.md) |
@@ -294,13 +297,13 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 한 번에 하나씩 닫는다. 완료하면 줄에 취소선을 긋는다.
 
 ```text
-~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~ · ~~TQ-4~~ · ~~TQ-5~~
+~~FE-B8…B13~~ · ~~FE-CS-2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~TQ-2~~ · ~~TQ-3~~ · ~~MC-P10~~ · ~~QA-5~~ · ~~TQ-4~~ · ~~TQ-5~~ · ~~FE-CS-4·5~~ · ~~QA-9~~
 다음 (트랙 A)     포털 정산 화면(AD-7 후속) · ~~AD-7 A 목록~~ · ~~AD-7 B 정산~~ · ~~AD-5·6 확인~~ · ~~AD-8~~
 후속 (CS)         migration 정리 · ops-summary inquiry · /support 소켓 · (선택) 하단 탭
 틈틈이 (QA)       QA-2·3 → QA-1·4 · NT-9
 ```
 
-- **FE-CS-3 Done 요약:** 가이드/`chat`·허브 CTA → `SupportChat` (5초 폴링). Admin Inquiry에 `topic`/`leafId`/`tradeId`/`source`. 시트/URL은 API 실패·미로그인 폴백.
+- **FE-CS-3 Done 요약:** 가이드/`chat` → `SupportChat` (5초 폴링; 허브 하단 CTA는 FE-CS-5에서 제거). Admin Inquiry에 `topic`/`leafId`/`tradeId`/`source`. 시트/URL은 API 실패·미로그인 폴백.
 - **TQ-2 Done 요약:** 외부 SUCCEEDED + settle 내부 throw → FAILED/unlock 금지 · 예약·MS locked 유지 · 재시도 COMPLETED (T2-a/b Int).
 - **TQ-3 Done 요약:** Intent Production ON · Ops Attempt 선기록/skip/Gate3 · STATUS · HMAC Contract Unit.
 - **migration 메모:** 로컬 DB는 `synchronize: true`로 테이블이 먼저 생긴 채 `migrations` 이력이 뒤처질 수 있다. `migration:run`이 `already exists`면 스키마·이력 정합 후 support만 적용. ([`support.md`](../domains/support.md) §14.1)
@@ -313,7 +316,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 설정 허브 AC-5c · 세션 AC-5b · AC-1~4 · MC-P9 연결 승인 · B4/B5 · TQ-0 · TQ-1 Int
 업체 연동 주소 이전 안전장치 MC-P10 · Admin AD-1~4 · QA-5
 아이디/비번 찾기 FE draft · lockedUntil draft (AC-4 / AC-4b FE)
-소비자 FE-B1~B13 · 고객센터 MVP+CS-2 · API-CS · AD-CS · FE-CS-3
+소비자 FE-B1~B13 · 고객센터 MVP+CS-2 · API-CS · AD-CS · FE-CS-3 · FE-CS-4·5(메신저형·사진)
+전환 중 탭 유실 QA-9
 ```
 
 ### 트랙 A — API / Admin (인프라·운영)
@@ -330,7 +334,8 @@ SoT(화면 와이어·API 초안·완료 기준): [`brit-admin/docs/ops-workbenc
 | 순위 | ID | 작업 | 비고 |
 |------|-----|------|------|
 | 1 | migration · ops-summary · `/support` 소켓 | 후속 | [`support.md`](../domains/support.md) §14.4 |
-| — | ~~FE-B*~~ · ~~FE-CS-MVP/2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ | | 2026-12 |
+| 2 | 가이드 별점 평가 | 저장 API(가이드 피드백) 먼저 | FE-CS-5에서 UI 보류 |
+| — | ~~FE-B*~~ · ~~FE-CS-MVP/2~~ · ~~API-CS~~ · ~~AD-CS~~ · ~~FE-CS-3~~ · ~~FE-CS-4·5~~ | | 2026-12 |
 
 ### 병렬·별도 브랜치 (기능과 섞지 않음)
 

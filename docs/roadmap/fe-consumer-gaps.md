@@ -31,7 +31,7 @@
 ~~FE-B1~~ → ~~B2~~ → ~~B3~~ → ~~B4~~ → ~~B5~~ → ~~B5b~~ → ~~B6~~ → ~~B7~~ → ~~CS-MVP~~ → B8 → B9 → B10 → B11 → B12 → B13
 ```
 
-- **B1–B13 · FE-CS-MVP · FE-CS-2 · API-CS · AD-CS · FE-CS-3**: 완료 (2026-12)
+- **B1–B13 · FE-CS-MVP · FE-CS-2 · API-CS · AD-CS · FE-CS-3 · FE-CS-4 · FE-CS-5**: 완료 (2026-12)
 - **고객센터 후속**: migration 정합 · ops-summary/소켓 · 하단 탭 — [`support.md`](../domains/support.md) §14.4
 - **통합 순서**: [`backlog-checklist.md`](./backlog-checklist.md) §10
 
@@ -51,6 +51,8 @@
 | **FE-B7** | 거래 상세 문의하기 | `[x]` | TX-6 | `openSupportContact({ source: 'transaction-detail', tradeId })` (2026-12) |
 | **FE-CS-MVP** | 고객센터 허브 + 가이드 | `[x]` | — | `Support` 허브 · `SupportGuide` 챗봇형 · 트리 login/PIN · 홈·My 진입 (2026-12) |
 | **FE-CS-3** | 소비자 실채팅 | `[x]` | API-CS | `SupportChat` · `openSupportContact` 실채팅 우선 · 5초 폴링 · 폴백 시트/URL (2026-12) |
+| **FE-CS-4** | 메신저형 채팅 · 상담 사진 | `[x]` | API-CS | 공용 `shared/chat` 말풍선 묶기·날짜·시간·전송됨, 알약 입력창 · 고객센터 채팅 + 버튼·붙여넣기·끌어 놓기 사진 전송(API `POST …/images`, Admin 문의 화면 표시) · 분쟁 증빙 업로드 경로 연결 (2026-12-12) |
+| **FE-CS-5** | 메신저형 QnA · 허브 상담 CTA 제거 | `[x]` | — | 가이드 선택지 SEED `List` 카드 · 빠른 버튼(상담원 연결·이전 질문·처음으로·상담 종료) · 턴 시각 · 종료 안내. 허브 하단 「상담원과 채팅하기」 제거 → 상담은 가이드 답에서만 (2026-12-12). 별점 평가는 저장 API 생기면 |
 | **FE-B8** | `canTrade` / 환전 권한 UI | `[x]` | MC-7 | `mePermissions` + `useNewTradeBlocked` 권한 사유 · 홈 Callout · Compose/거래소/업체연결 (2026-12) |
 | **FE-B9** | 홈 지갑 전체·sellable 표시 | `[x]` | OT-3 일부 | 히어로=전체 · 메타=판매 가능/거래 중 · 판매 Compose=sellable (2026-12) |
 | **FE-B10** | 거래소 금액 필터 | `[x]` | EX-4 | 금액 프리셋 칩 → min/max 쿼리 (2026-12) |
@@ -121,6 +123,14 @@
 - **진입:** 홈 퀵액션 「고객센터」 · My 「기타 › 고객센터」. B6·B7 CTA는 시트로 바로 간다.
 - **상세:** [`support.md`](../domains/support.md) §0 구현 파일 맵·UI 원칙
 - **Done:** `[x]` 2026-12
+
+### FE-CS-4 · FE-CS-5 — 메신저형 채팅·QnA ✅
+
+- **파일:** `shared/chat/*`(`ChatBubble`·`groupChatMessages`·`pickChatImageFiles`), `SupportChatActivity`, `SupportGuideActivity`, `features/support/components/Guide*`
+- **API:** `POST /v1/support/conversations/:id/images` (jpeg·png·webp 5MB, `support_messages.image_url`) · `POST /v1/disputes/:id/evidence` 라우트 연결(기존 404)
+- **결정:** 상담원 연결은 QnA를 거쳐서만 — 허브 하단 CTA 없음. 진행 중 상담은 허브 「내 상담」
+- **상세:** [`support.md`](../domains/support.md) §0 UI 원칙
+- **Done:** `[x]` 2026-12-12
 
 ### FE-B8 — 권한 UI (MC-7) ✅
 
