@@ -3,7 +3,11 @@
  * 주제는 가이드로 보내고, 하단 CTA로 바로 상담 안내를 연다.
  */
 import type { ActivityComponentType } from '@stackflow/react'
-import { IconChevronRightLine, IconExclamationmarkCircleLine } from '@karrotmarket/react-monochrome-icon'
+import {
+  IconChevronRightLine,
+  IconExclamationmarkCircleLine,
+  IconHeadsetLine,
+} from '@karrotmarket/react-monochrome-icon'
 import { Icon, Text, VStack } from '@seed-design/react'
 import { Callout } from 'seed-design/ui/callout'
 import { List, ListButtonItem } from 'seed-design/ui/list'
@@ -11,9 +15,11 @@ import { ListHeader } from 'seed-design/ui/list-header'
 
 import { ActivityScreenLayout } from '../app/layouts/ActivityScreenLayout'
 import { SupportTopicIcon } from '../features/support/components/SupportTopicIcon'
-import { SUPPORT_COPY } from '../features/support/copy'
+import { SUPPORT_CONVERSATION_STATUS_LABEL, SUPPORT_COPY } from '../features/support/copy'
 import { SUPPORT_CHAT_TOPICS, SUPPORT_GUIDE_TOPICS } from '../features/support/guide/topics'
 import { useSupportHubScreen } from '../features/support/hooks/useSupportHubScreen'
+import { supportTopicLabel } from '../features/support/utils/supportTopicLabel'
+import { formatDayHeading } from '../shared/utils/formatDate'
 import { BottomActionButton } from '../shared/ui/BottomActionButton'
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />
@@ -40,6 +46,34 @@ const SupportActivity: ActivityComponentType<'Support'> = () => {
             {SUPPORT_COPY.hubDescription}
           </Text>
         </VStack>
+
+        {screen.myConversations.length > 0 ? (
+          <VStack gap="x2">
+            <ListHeader as="h3" variant="mediumWeak">
+              {SUPPORT_COPY.myConversationsHeader}
+            </ListHeader>
+            <List>
+              {screen.myConversations.map((conversation) => (
+                <ListButtonItem
+                  key={conversation.id}
+                  title={supportTopicLabel(conversation.topic)}
+                  detail={`${
+                    SUPPORT_CONVERSATION_STATUS_LABEL[conversation.status] ?? '상담'
+                  } · ${formatDayHeading(conversation.lastMessageAt, { year: 'otherYear' })}`}
+                  prefix={
+                    <Icon
+                      svg={<IconHeadsetLine />}
+                      size="x6"
+                      color={conversation.status === 'WAITING_USER' ? 'fg.warning' : 'fg.neutralMuted'}
+                    />
+                  }
+                  suffix={chevron}
+                  onClick={() => screen.openConversation(conversation.id)}
+                />
+              ))}
+            </List>
+          </VStack>
+        ) : null}
 
         <VStack gap="x2">
           <ListHeader as="h3" variant="mediumWeak">

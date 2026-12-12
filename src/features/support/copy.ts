@@ -7,9 +7,20 @@ export const SUPPORT_COPY = {
   hubDescription: '상황을 고르면 바로 할 수 있는 방법을 알려드려요.',
   guideSectionHeader: '자주 찾는 도움',
   chatSectionHeader: '그 외 문의',
+  myConversationsHeader: '내 상담',
   disputeNotice: '상대와 문제가 생겼다면 거래 화면의 분쟁 채팅을 이용해 주세요.',
   chatCta: '상담원과 채팅하기',
   botName: 'Brit 도우미',
   undo: '이전 질문',
   restart: '처음부터',
 } as const
+
+/** 상담 상태(서버 SupportConversationStatus) → 사용자 라벨 */
+export const SUPPORT_CONVERSATION_STATUS_LABEL: Record<string, string> = {
+  OPEN: '접수됐어요',
+  ASSIGNED: '상담 중이에요',
+  WAITING_USER: '답장이 필요해요',
+  WAITING_OPS: '답변을 기다리고 있어요',
+  ESCALATED: '분쟁 채팅으로 옮겨졌어요',
+  CLOSED: '종료됐어요',
+}
