@@ -13,6 +13,10 @@ import { logNavigation } from '../navigationLog'
  * - pop: 막으면 안 된다. 다른 플러그인 훅은 계속 실행되어 history-sync가
  *   history.back()을 예약해 URL만 뒤로 간다. 호출부에서 `runWhenStackIdle`로 미룬다.
  * - loading 고착 시 STUCK_LOADING_MS 후 강제 idle + flush (헤더 뒤 먹통 완화).
+ *
+ * 별개로 SEED AppScreen(usePreventTouchDuringTransition)은 전환 중 touch 이벤트를 막아
+ * 터치 기기에서 click이 아예 생기지 않는다. `isStackTouchBlocked`는 그 상태를 그대로 알려 준다
+ * (워치독과 무관하게 Stackflow globalTransitionState를 따른다). @see useTransitionSafePress
  */
 
 type Task = { key?: string; run: () => void }
@@ -21,9 +25,16 @@ type Task = { key?: string; run: () => void }
 const STUCK_LOADING_MS = 700
 
 let transitioning = false
+/** Stackflow globalTransitionState === 'loading' 원본. 워치독이 바꾸지 않는다 */
+let stackLoading = false
 let flushing = false
 const queue: Task[] = []
 let stuckTimer: ReturnType<typeof setTimeout> | null = null
+
+/** SEED AppScreen이 지금 touch를 막고 있는지 (전환 애니메이션 중) */
+export function isStackTouchBlocked(): boolean {
+  return stackLoading
+}
 
 export function isStackTransitioning(): boolean {
   return transitioning || queue.length > 0
@@ -82,10 +93,12 @@ export function navigationSchedulerPlugin(): StackflowPlugin {
     key: 'plugin-navigation-scheduler',
     onInit({ actions }) {
       transitioning = actions.getStack().globalTransitionState === 'loading'
+      stackLoading = transitioning
       if (transitioning) armStuckWatchdog()
     },
     onChanged({ actions }) {
       const next = actions.getStack().globalTransitionState === 'loading'
+      stackLoading = next
       const becameIdle = transitioning && !next
       transitioning = next
       if (next) {
